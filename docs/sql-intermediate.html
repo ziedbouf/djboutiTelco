@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SQL Intermediate — Level 2</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="SQL &amp; Données · <span class='badge lvl'>niveau 2</span>">SQL &amp; Data · <span class="badge lvl">level 2</span></div>
+    <h1 data-fr="SQL — Intermédiaire">SQL Intermediate</h1>
+    <p class="lead" data-fr="Les outils qui distinguent un rédacteur de rapports d'un analyste : filtrer des groupes, la logique conditionnelle, dates &amp; chaînes, sous-requêtes, CTE et — le gros morceau — les <b>fonctions fenêtre</b>. Tout s'exécute en direct sur les données de recharge, et à la fin vous aurez écrit une vraie requête de fraude de zéro.">The tools that separate a report writer from an analyst: filtering groups, conditional
+      logic, dates &amp; strings, subqueries, CTEs and — the big one — <b>window functions</b>. Everything runs
+      live on the refill data, and by the end you'll have written a real fraud query from scratch.</p>
+  </section>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers">For managers</div>
+    <p data-fr="Les fonctions fenêtre (classement, cumuls, pourcentage du total, variation période sur période) permettent à un seul analyste de produire les tableaux de bord et règles de détection qui nécessitaient autrefois un outil sur mesure. C'est l'heure la plus rentable du cours.">Window functions (ranking, running totals, percent-of-total, period-over-period change) are what let a
+      single analyst produce the dashboards and detection rules that used to need a bespoke tool. This is the
+      highest-leverage hour of the course.</p>
+  </div>
+
+  <h2><span class="num">1.</span> <span data-fr="HAVING — filtrer les groupes">HAVING — filter the groups</span></h2>
+  <p data-fr="<code>WHERE</code> filtre les lignes <em>avant</em> le regroupement ; <code>HAVING</code> filtre les groupes <em>après</em>. « Numéros avec plus d'une recharge » est un <code>HAVING</code>."><code>WHERE</code> filters rows <em>before</em> grouping; <code>HAVING</code> filters the groups
+    <em>after</em>. "Numbers with more than one refill" is a <code>HAVING</code>.</p>
+  <div class="ex" id="ex-1"></div>
+
+  <h2><span class="num">2.</span> <span data-fr="CASE — compartiments conditionnels">CASE — conditional buckets</span></h2>
+  <p data-fr="<code>CASE WHEN … THEN … ELSE … END</code> est le if/else de SQL. Utilisez-le pour classer des valeurs ou construire des indicateurs."><code>CASE WHEN … THEN … ELSE … END</code> is SQL's if/else. Use it to band values or build flags.</p>
+  <div class="ex" id="ex-2"></div>
+
+  <h2><span class="num">3.</span> <span data-fr="Fonctions de date &amp; d'heure">Date &amp; time functions</span></h2>
+  <p data-fr="<code>date_trunc('hour', ts)</code> arrondit un horodatage vers le bas ; <code>hour()</code> / <code>extract()</code> en extraient des parties. C'est ainsi qu'on construit des séries temporelles et qu'on repère l'activité hors-heures."><code>date_trunc('hour', ts)</code> rounds a timestamp down; <code>hour()</code> / <code>extract()</code>
+    pull out parts. This is how you build time series and spot off-hours activity.</p>
+  <div class="ex" id="ex-3"></div>
+
+  <h2><span class="num">4.</span> <span data-fr="Fonctions de chaîne &amp; nettoyage des NULL">String functions &amp; NULL cleanup</span></h2>
+  <p data-fr="<code>coalesce(a, b)</code> renvoie la première valeur non nulle ; <code>nullif(x, '')</code> transforme les vides en NULL. Ensemble, ils transforment le canal non attribué en une étiquette lisible."><code>coalesce(a, b)</code> returns the first non-null; <code>nullif(x, '')</code> turns blanks into NULL.
+    Together they clean the unattributed channel into a readable label.</p>
+  <div class="ex" id="ex-4"></div>
+
+  <h2><span class="num">5.</span> <span data-fr="Sous-requête scalaire — comparer à un nombre global">Scalar subquery — compare to an overall number</span></h2>
+  <p data-fr="Une requête entre parenthèses qui renvoie une seule valeur s'utilise comme une constante — ex. « recharges au-dessus de la moyenne ».">A query in parentheses that returns one value can be used like a constant — e.g. "refills above the
+    average".</p>
+  <div class="ex" id="ex-5"></div>
+
+  <h2><span class="num">6.</span> <span data-fr="Sous-requête avec IN — filtrer par une autre requête">Subquery with IN — filter by another query</span></h2>
+  <p data-fr="Une sous-requête peut renvoyer une <em>liste</em> utilisée par <code>IN</code> — ex. « toutes les recharges d'un numéro ayant déjà fait une grosse recharge ».">A subquery can return a <em>list</em> used by <code>IN</code> — e.g. "every refill by a number that ever
+    made a big top-up".</p>
+  <div class="ex" id="ex-6"></div>
+
+  <h2><span class="num">7.</span> <span data-fr="CTE — nommer une étape avec WITH">CTEs — name a step with WITH</span></h2>
+  <p data-fr="<code>WITH nom AS (…)</code> vous permet de nommer un résultat intermédiaire et de construire dessus. Les CTE rendent les requêtes complexes lisibles — vous les utiliserez sans cesse."><code>WITH name AS (…)</code> lets you name an intermediate result and build on it. CTEs make complex
+    queries readable — you'll use them constantly.</p>
+  <div class="ex" id="ex-7"></div>
+
+  <h2><span class="num">8.</span> <span data-fr="Fonctions fenêtre — <code>row_number()</code> (top-N par groupe)">Window functions — <code>row_number()</code> (top-N per group)</span></h2>
+  <p data-fr="Une fonction fenêtre calcule sur un ensemble de lignes <em>liées à la ligne courante</em> sans les condenser. <code>row_number() OVER (PARTITION BY … ORDER BY …)</code> classe au sein de chaque groupe — ici, les 3 plus grosses recharges par canal.">A window function computes across a set of rows <em>related to the current row</em> without collapsing
+    them. <code>row_number() OVER (PARTITION BY … ORDER BY …)</code> ranks within each group — here, the top 3
+    refills per channel.</p>
+  <div class="ex" id="ex-8"></div>
+
+  <h2><span class="num">9.</span> <span data-fr="Fenêtre — pourcentage du total avec <code>SUM() OVER ()</code>">Window — percent of total with <code>SUM() OVER ()</code></span></h2>
+  <p data-fr="Un <code>OVER ()</code> vide agrège sur tout le résultat, donc vous pouvez placer un total à côté de chaque ligne — la base de la « part de revenu ».">An empty <code>OVER ()</code> aggregates across the whole result, so you can put a total next to each row
+    — the basis of "share of revenue".</p>
+  <div class="ex" id="ex-9"></div>
+
+  <h2><span class="num">10.</span> <span data-fr="Fenêtre — cumul dans le temps">Window — running total over time</span></h2>
+  <p data-fr="Ajoutez <code>ORDER BY</code> dans <code>OVER</code> pour accumuler — une courbe de revenu cumulé.">Add <code>ORDER BY</code> inside <code>OVER</code> to accumulate — a cumulative revenue curve.</p>
+  <div class="ex" id="ex-10"></div>
+
+  <h2><span class="num">11.</span> <span data-fr="Fenêtre — <code>lag()</code> pour la variation période sur période">Window — <code>lag()</code> for period-over-period change</span></h2>
+  <p data-fr="<code>lag(x) OVER (ORDER BY …)</code> lit la valeur de la ligne précédente, ce qui permet de calculer la variation entre périodes consécutives."><code>lag(x) OVER (ORDER BY …)</code> reads the previous row's value, so you can compute change between
+    consecutive periods.</p>
+  <div class="ex" id="ex-11"></div>
+
+  <h2><span class="num">12.</span> <span data-fr="Assembler — écrire une requête de fraude">Put it together — write a fraud query</span></h2>
+  <p data-fr="Combinez une CTE, des agrégats et <code>HAVING</code> pour signaler la vélocité : numéros rechargés deux fois ou plus dans la fenêtre de collecte, avec leurs totaux. Une vraie règle, prête pour la production.">Combine a CTE, aggregates and <code>HAVING</code> to flag velocity: numbers refilled two or more times in
+    the collection window, with their totals. This is a real, shippable rule.</p>
+  <div class="ex" id="ex-12"></div>
+
+  <h2 data-fr="À vous — défis avancés">Your turn — stretch challenges</h2>
+  <div class="grid cols-2">
+    <div class="card"><h4 data-fr="🎯 Défi A">🎯 Challenge A</h4><p class="muted" data-fr="Pour chaque canal, quel % de son revenu provient de sa plus grosse recharge ? (fenêtre <code>max()</code> vs <code>sum()</code>).">For each channel, what % of its revenue comes from its single biggest refill? (window <code>max()</code> vs <code>sum()</code>).</p></div>
+    <div class="card"><h4 data-fr="🎯 Défi B">🎯 Challenge B</h4><p class="muted" data-fr="Classez les abonnés par valeur totale et ne gardez que le top 10 avec <code>row_number()</code> dans une CTE.">Rank subscribers by total value and keep only the top 10 with <code>row_number()</code> in a CTE.</p></div>
+    <div class="card"><h4 data-fr="🎯 Défi C">🎯 Challenge C</h4><p class="muted" data-fr="Classez les recharges en petites/moyennes/grandes avec <code>CASE</code>, puis affichez compte et revenu par catégorie.">Bucket refills into small/medium/large with <code>CASE</code>, then show count and revenue per bucket.</p></div>
+    <div class="card"><h4 data-fr="🎯 Défi D">🎯 Challenge D</h4><p class="muted" data-fr="Avec <code>lag()</code>, trouvez l'heure avec le plus grand bond de valeur de recharge.">Using <code>lag()</code>, find the hour with the biggest jump in refill value.</p></div>
+  </div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Suite — la synthèse">Next — the capstone</div>
+    <p data-fr="Vous maîtrisez les requêtes. Mettez-les à l'œuvre : <a href='sql-reconciliation.html'>Réconciliation RA</a> utilise des <b>JOINs</b> pour comparer deux systèmes et chiffrer la fuite de revenu — le cœur de la revenue assurance. Puis entraînez-vous dans l'<a href='lab.html'>Atelier pratique</a> et le <a href='fraud.html'>module fraude</a>.">You're query-fluent. Now put it to work: <a href="sql-reconciliation.html">RA Reconciliation</a> uses
+      <b>JOINs</b> to compare two systems and quantify revenue leakage — the heart of revenue assurance. Then
+      practise in the <a href="lab.html">Hands-on Lab</a> and the <a href="fraud.html">fraud module</a>.</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>
+const EX = {
+  "ex-1":{id:"i1",title:"Numbers with more than one refill",title_fr:"Numéros avec plus d'une recharge",note:"HAVING filters groups after GROUP BY.",note_fr:"HAVING filtre les groupes après GROUP BY.",
+    expect:"MSISDNs with 2+ refills (about 28).",expect_fr:"MSISDN avec 2+ recharges (environ 28).",
+    sql:"SELECT msisdn, count(*) AS refills, round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY msisdn\nHAVING count(*) > 1\nORDER BY refills DESC;"},
+  "ex-2":{id:"i2",title:"Band refills into small / medium / large",title_fr:"Classer les recharges en petites / moyennes / grandes",note:"CASE builds a label; then group by it.",note_fr:"CASE construit une étiquette ; puis on regroupe dessus.",
+    expect:"Three bands with counts and revenue.",expect_fr:"Trois catégories avec comptes et revenu.",
+    sql:"SELECT CASE WHEN amount < 300 THEN '1-small'\n            WHEN amount < 1000 THEN '2-medium'\n            ELSE '3-large' END AS band,\n       count(*)             AS refills,\n       round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY band\nORDER BY band;"},
+  "ex-3":{id:"i3",title:"Refills per hour of day",title_fr:"Recharges par heure de la journée",note:"date_trunc / hour() build the time buckets.",note_fr:"date_trunc / hour() construisent les tranches horaires.",
+    expect:"All activity falls in hours 23, 0 and 1.",expect_fr:"Toute l'activité tombe aux heures 23, 0 et 1.",
+    sql:"SELECT hour(timeStamp)       AS hour_of_day,\n       count(*)             AS refills,\n       round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY hour_of_day\nORDER BY hour_of_day;"},
+  "ex-4":{id:"i4",title:"Clean the channel label",title_fr:"Nettoyer l'étiquette de canal",note:"nullif blanks -> NULL, coalesce supplies a label.",note_fr:"nullif : vides -> NULL, coalesce fournit une étiquette.",
+    expect:"A readable '(unattributed)' bucket instead of blanks.",expect_fr:"Un compartiment lisible « (unattributed) » à la place des vides.",
+    sql:"SELECT coalesce(nullif(channel, ''), '(unattributed)') AS channel_clean,\n       count(*) AS refills\nFROM air_a6\nGROUP BY channel_clean\nORDER BY refills DESC;"},
+  "ex-5":{id:"i5",title:"Refills above the overall average",title_fr:"Recharges au-dessus de la moyenne globale",note:"The scalar subquery returns one number.",note_fr:"La sous-requête scalaire renvoie un seul nombre.",
+    expect:"Refills larger than the ~624 DJF average, biggest first.",expect_fr:"Recharges supérieures à la moyenne ~624 DJF, la plus grande d'abord.",
+    sql:"SELECT msisdn, amount, channel\nFROM air_a6\nWHERE amount > (SELECT avg(amount) FROM air_a6)\nORDER BY amount DESC\nLIMIT 15;"},
+  "ex-6":{id:"i6",title:"Every refill by a big-spender number",title_fr:"Toutes les recharges d'un gros numéro",note:"IN takes a list from a subquery.",note_fr:"IN prend une liste issue d'une sous-requête.",
+    expect:"All refills whose msisdn ever made a >= 3,000 DJF top-up.",expect_fr:"Toutes les recharges dont le msisdn a déjà fait une recharge ≥ 3 000 DJF.",
+    sql:"SELECT msisdn, amount, channel, timeStamp\nFROM air_a6\nWHERE msisdn IN (SELECT msisdn FROM air_a6 WHERE amount >= 3000)\nORDER BY msisdn, timeStamp;"},
+  "ex-7":{id:"i7",title:"Name a step with WITH",title_fr:"Nommer une étape avec WITH",note:"Compute per-channel totals once, then filter them.",note_fr:"Calculer les totaux par canal une fois, puis les filtrer.",
+    expect:"Only channels above 50,000 DJF.",expect_fr:"Seulement les canaux au-dessus de 50 000 DJF.",
+    sql:"WITH per_channel AS (\n  SELECT channel, round(sum(amount),2) AS total_djf\n  FROM air_a6\n  GROUP BY channel\n)\nSELECT * FROM per_channel\nWHERE total_djf > 50000\nORDER BY total_djf DESC;"},
+  "ex-8":{id:"i8",title:"Top 3 refills per channel",title_fr:"Top 3 des recharges par canal",note:"row_number() ranks within each PARTITION.",note_fr:"row_number() classe au sein de chaque PARTITION.",
+    expect:"Up to 3 rows per channel, ranked by amount.",expect_fr:"Jusqu'à 3 lignes par canal, classées par montant.",
+    sql:"SELECT * FROM (\n  SELECT channel, msisdn, amount,\n         row_number() OVER (PARTITION BY channel ORDER BY amount DESC) AS rnk\n  FROM air_a6\n  WHERE channel <> ''\n)\nWHERE rnk <= 3\nORDER BY channel, rnk;"},
+  "ex-9":{id:"i9",title:"Each channel's share of revenue",title_fr:"Part de revenu de chaque canal",note:"SUM() OVER () is the grand total on every row.",note_fr:"SUM() OVER () est le total général sur chaque ligne.",
+    expect:"Percentages that sum to 100 across channels.",expect_fr:"Des pourcentages qui somment à 100 sur les canaux.",
+    sql:"SELECT channel,\n       round(sum(amount),2) AS total_djf,\n       round(100.0 * sum(amount) / sum(sum(amount)) OVER (), 1) AS pct_of_revenue\nFROM air_a6\nGROUP BY channel\nORDER BY total_djf DESC;"},
+  "ex-10":{id:"i10",title:"Cumulative revenue by hour",title_fr:"Revenu cumulé par heure",note:"ORDER BY inside OVER makes it accumulate.",note_fr:"ORDER BY dans OVER fait accumuler.",
+    expect:"An hourly total plus a running cumulative column.",expect_fr:"Un total horaire plus une colonne cumulée.",
+    sql:"SELECT date_trunc('hour', timeStamp) AS hour,\n       round(sum(amount),2) AS hourly_djf,\n       round(sum(sum(amount)) OVER (ORDER BY date_trunc('hour', timeStamp)), 2) AS cumulative_djf\nFROM air_a6\nGROUP BY hour\nORDER BY hour;"},
+  "ex-11":{id:"i11",title:"Hour-over-hour change with lag()",title_fr:"Variation heure sur heure avec lag()",note:"lag() reads the previous row.",note_fr:"lag() lit la ligne précédente.",
+    expect:"The change in refill value vs the previous hour.",expect_fr:"La variation de valeur de recharge vs l'heure précédente.",
+    sql:"WITH hourly AS (\n  SELECT date_trunc('hour', timeStamp) AS hour, round(sum(amount),2) AS total_djf\n  FROM air_a6 GROUP BY hour\n)\nSELECT hour, total_djf,\n       total_djf - lag(total_djf) OVER (ORDER BY hour) AS change_vs_prev\nFROM hourly\nORDER BY hour;"},
+  "ex-12":{id:"i12",title:"A velocity fraud rule, from scratch",title_fr:"Une règle de fraude par vélocité, de zéro",note:"CTE + aggregate + HAVING = a shippable detection rule.",note_fr:"CTE + agrégat + HAVING = une règle de détection livrable.",
+    expect:"Numbers refilled 2+ times, with totals and first/last times.",expect_fr:"Numéros rechargés 2+ fois, avec totaux et premières/dernières heures.",
+    sql:"WITH activity AS (\n  SELECT msisdn,\n         count(*)             AS refills,\n         round(sum(amount),2) AS total_djf,\n         min(timeStamp)       AS first_seen,\n         max(timeStamp)       AS last_seen\n  FROM air_a6\n  GROUP BY msisdn\n)\nSELECT * FROM activity\nWHERE refills >= 2\nORDER BY refills DESC, total_djf DESC;"},
+};
+Object.entries(EX).forEach(([id,q])=>CDRPortal.renderQueries(id,[q]));
+</script>
+</body>
+</html>

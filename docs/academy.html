@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SQL &amp; Data — Djibouti Telecom RA Academy</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="SQL &amp; Données · parcours d'apprentissage">SQL &amp; Data · learning path</div>
+    <h1 data-fr="Apprendre à <span class='grad'>interroger la plateforme</span> — du premier SELECT à l'analyse de fraude">Learn to <span class="grad">query the platform</span> — from first SELECT to fraud analytics</h1>
+    <p class="lead" data-fr="Un parcours continu qui mène un analyste sans SQL jusqu'à l'écriture de règles de revenue assurance et de fraude de niveau production. Chaque leçon s'exécute en direct sur les données de recharge Djibouti Telecom décodées — le même moteur qu'en production. Utilisez la sous-navigation orange ci-dessus pour passer d'une section à l'autre à tout moment.">One continuous track that takes an analyst with no SQL to writing production-grade
+      revenue-assurance and fraud rules. Every lesson runs live against the decoded Djibouti Telecom refill
+      data — the same engine you'll use on the job. Use the orange sub-navigation above to move between
+      sections at any time.</p>
+    <div class="actions">
+      <a class="btn" href="sql-foundations.html" data-fr="Commencer par les Fondations ▸">Start with Foundations ▸</a>
+      <a class="btn ghost" href="/viewer/sql.html" data-fr="Ouvrir l'éditeur SQL">Open the SQL editor</a>
+    </div>
+  </section>
+
+  <h2 data-fr="Le parcours">The path</h2>
+  <div class="path">
+    <div class="node done"><div class="dot">1</div><div class="body">
+      <h4><a href="sql-foundations.html" data-fr="Fondations">Foundations</a> <span class="badge lvl" data-fr="commencer ici">start here</span></h4>
+      <p data-fr="Ce qu'est SQL (Structured Query Language), le vocabulaire de base, et comment les bases relationnelles modélisent les données avec des tables, des <b>clés</b> et des <b>relations</b> — le socle de la réconciliation.">What SQL is (Structured Query Language), the core vocabulary, and how relational databases model data
+        with tables, <b>keys</b> and <b>relationships</b> — the ground reconciliation stands on.</p></div></div>
+    <div class="node done"><div class="dot">2</div><div class="body">
+      <h4><a href="sql-basics.html" data-fr="SQL — Bases">SQL Basics</a> <span class="badge lvl" data-fr="niveau 1">level 1</span></h4>
+      <p data-fr="SELECT, WHERE, ORDER BY, DISTINCT, les alias et les agrégats de base (COUNT / SUM / AVG) avec GROUP BY.">SELECT, WHERE, ORDER BY, DISTINCT, aliases and the core aggregates (COUNT / SUM / AVG) with GROUP BY.</p></div></div>
+    <div class="node done"><div class="dot">3</div><div class="body">
+      <h4><a href="sql-intermediate.html" data-fr="SQL — Intermédiaire">SQL Intermediate</a> <span class="badge lvl" data-fr="niveau 2">level 2</span></h4>
+      <p data-fr="HAVING, CASE, fonctions de date &amp; de chaîne, sous-requêtes, CTE et <b>fonctions fenêtre</b> — classement, cumuls, pourcentage du total.">HAVING, CASE, date &amp; string functions, subqueries, CTEs and <b>window functions</b> — ranking,
+        running totals, percent-of-total.</p></div></div>
+    <div class="node done"><div class="dot">4</div><div class="body">
+      <h4><a href="sql-reconciliation.html" data-fr="Réconciliation RA">RA Reconciliation</a> <span class="badge lvl" data-fr="synthèse">capstone</span></h4>
+      <p data-fr="Le but : la revenue assurance <em>est</em> une réconciliation. Utilisez des <b>JOINs</b> pour comparer deux systèmes et détecter fuite, mauvaise tarification et surfacturation comme des écarts chiffrés.">The payoff: revenue assurance <em>is</em> reconciliation. Use <b>JOINs</b> to compare two systems and
+        detect leakage, mis-rating and over-billing as quantified deltas.</p></div></div>
+    <div class="node"><div class="dot">5</div><div class="body">
+      <h4><a href="lab.html" data-fr="Atelier pratique">Hands-on Lab</a></h4>
+      <p data-fr="Des exercices guidés et des défis ouverts — chacun s'ouvre pré-rempli dans l'éditeur pour écrire et exécuter du vrai SQL.">Guided exercises plus open challenges — each opens pre-filled in the editor so you write and run real SQL.</p></div></div>
+    <div class="node"><div class="dot">6</div><div class="body">
+      <h4><a href="storage.html" data-fr="Stockage">Storage</a> &amp; <a href="polyglot.html" data-fr="Polyglotte">Polyglot</a></h4>
+      <p data-fr="Pourquoi les requêtes sont rapides (SQL vs non-SQL, columnar, schema-on-read) et où SQL se place dans une plateforme multi-stockage plus large.">Why the queries are fast (SQL vs non-SQL, columnar, schema-on-read) and where SQL fits in a bigger,
+        multi-store platform.</p></div></div>
+  </div>
+
+  <h2 data-fr="Pourquoi SQL, et pourquoi ici ?">Why SQL, and why here?</h2>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker" data-fr="Déclaratif">Declarative</div><h3 data-fr="Dire <em>quoi</em>, pas <em>comment</em>">Say <em>what</em>, not <em>how</em></h3>
+      <p data-fr="Vous décrivez la réponse voulue ; le moteur trouve le chemin le plus rapide. C'est pourquoi un seul analyste peut explorer des millions d'enregistrements sans écrire de programme.">You describe the answer you want; the engine figures out the fastest way to get it. That's why one
+        analyst can explore millions of records without writing a program.</p></div>
+    <div class="card"><div class="kicker" data-fr="Natif">Native</div><h3 data-fr="Un vrai moteur, pas un jouet">Real engine, not a toy</h3>
+      <p data-fr="L'éditeur envoie votre SQL directement à <b>DuckDB</b> — du SQL standard complet : CTE, fonctions fenêtre, sous-requêtes, riches fonctions date/chaîne. Rien n'est simulé ni simplifié.">The editor sends your SQL straight to <b>DuckDB</b> — full, standard SQL: CTEs, window functions,
+        subqueries, rich date/string functions. Nothing is faked or simplified.</p></div>
+    <div class="card"><div class="kicker" data-fr="Portable">Portable</div><h3 data-fr="Des compétences transférables">Skills that transfer</h3>
+      <p data-fr="Le SQL appris ici fonctionne, à quelques variantes de dialecte près, sur PostgreSQL, ClickHouse, BigQuery et Snowflake — les stockages que vous rencontrerez à mesure que la plateforme grandit.">The SQL you learn here works, with minor dialect changes, on PostgreSQL, ClickHouse, BigQuery and
+        Snowflake — the stores you'll meet as the platform grows.</p></div>
+  </div>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers">For managers</div>
+    <p data-fr="La maîtrise du SQL transforme la revenue assurance, d'une boîte noire dépendante du fournisseur, en quelque chose que vos propres analystes peuvent interroger. Deux heures de ce parcours suffisent à un analyste pour reproduire — puis étendre — chaque constat de cet atelier.">SQL literacy turns revenue assurance from a vendor-dependent black box into something your own analysts
+      can interrogate. Two hours of this track is enough for an analyst to reproduce — and then extend — every
+      finding in this workshop.</p>
+  </div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Prêt ?">Ready?</div>
+    <p data-fr="Commencez par les <a href='sql-basics.html'>Bases SQL</a>. Gardez l'<a href='/viewer/sql.html'>éditeur</a> ouvert dans un second onglet — chaque exemple a un bouton <b>Ouvrir dans l'éditeur SQL</b> qui l'exécute pour vous.">Begin with <a href="sql-basics.html">SQL Basics</a>. Keep the <a href="/viewer/sql.html">editor</a> open
+      in a second tab — every example has an <b>Open in SQL editor</b> button that runs it for you.</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

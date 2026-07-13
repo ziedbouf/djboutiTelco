@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SQL Foundations — terminology &amp; data design</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="SQL &amp; Données · <span class='badge lvl'>fondations</span>">SQL &amp; Data · <span class="badge lvl">foundations</span></div>
+    <h1 data-fr="Fondations : le langage &amp; le modèle de données">Foundations: the language &amp; the data model</h1>
+    <p class="lead" data-fr="Avant d'écrire la moindre requête, il vaut la peine de savoir deux choses : ce qu'est vraiment <strong>SQL</strong>, et comment une <strong>base de données relationnelle</strong> organise les données en tables reliées. Ces idées sont le socle de tout le cours — et de la réconciliation en revenue assurance.">Before writing a single query, it pays to know two things: what <strong>SQL</strong> actually
+      is, and how a <strong>relational database</strong> organises data into related tables. These ideas are the
+      ground the whole course — and revenue-assurance reconciliation — stands on.</p>
+  </section>
+
+  <h2 data-fr="Qu'est-ce que SQL ?">What is SQL?</h2>
+  <p data-fr="<strong>SQL</strong> signifie <strong>Structured Query Language</strong> (langage de requête structuré). C'est le langage standard pour dialoguer avec les <em>bases relationnelles</em> — des systèmes qui stockent les données dans des <strong>tables</strong> (lignes et colonnes) et permettent de les combiner via leurs <em>relations</em>. SQL est :"><strong>SQL</strong> stands for <strong>Structured Query Language</strong>. It is the standard language for
+    talking to <em>relational databases</em> — systems that store data in <strong>tables</strong> (rows and
+    columns) and let you combine them through their <em>relationships</em>. SQL is:</p>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker" data-fr="Déclaratif">Declarative</div><h3 data-fr="Décrire la réponse">Describe the answer</h3><p data-fr="Vous énoncez <em>ce que</em> vous voulez (« total DJF par canal ») ; le moteur décide <em>comment</em> le calculer. Aucune boucle, aucune procédure.">You state <em>what</em> you want ("total DJF per channel"); the engine decides <em>how</em> to compute it. No loops, no procedures.</p></div>
+    <div class="card"><div class="kicker" data-fr="Ensembliste">Set-based</div><h3 data-fr="Travailler sur des tables entières">Work on whole tables</h3><p data-fr="Les opérations agissent sur des ensembles entiers de lignes d'un coup, pas ligne par ligne — c'est pourquoi une seule ligne peut traiter des millions de recharges.">Operations act on entire sets of rows at once, not one record at a time — which is why one line can process millions of refills.</p></div>
+    <div class="card"><div class="kicker" data-fr="Standard">Standard</div><h3 data-fr="Une compétence portable">Portable skill</h3><p data-fr="Le cœur du langage est une norme ISO. Ce que vous apprenez sur DuckDB se transpose à PostgreSQL, ClickHouse, BigQuery, Oracle…">The core language is an ISO standard. What you learn on DuckDB carries to PostgreSQL, ClickHouse, BigQuery, Oracle…</p></div>
+  </div>
+
+  <h2 data-fr="Le vocabulaire">The vocabulary</h2>
+  <p data-fr="Un vocabulaire commun rend la suite du cours évidente. Un même concept a souvent deux ou trois noms — voici la carte :">A shared vocabulary makes the rest of the course click. The same concept often has two or three names —
+    here's the map:</p>
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr><th data-fr="Terme">Term</th><th data-fr="Aussi appelé">Also called</th><th data-fr="Ce que c'est">What it is</th></tr></thead>
+      <tbody>
+        <tr><td><b>Table</b></td><td data-fr="relation">relation</td><td data-fr="Une grille de données nommée — ex. <code>air_a6</code> (une par recharge)">A named grid of data — e.g. <code>air_a6</code> (one per refill)</td></tr>
+        <tr><td data-fr="<b>Ligne</b>"><b>Row</b></td><td data-fr="enregistrement, tuple">record, tuple</td><td data-fr="Une instance d'entité — un seul événement de recharge">One entity instance — a single refill event</td></tr>
+        <tr><td data-fr="<b>Colonne</b>"><b>Column</b></td><td data-fr="champ, attribut">field, attribute</td><td data-fr="Une propriété — <code>amount</code>, <code>msisdn</code>, <code>channel</code>">One property — <code>amount</code>, <code>msisdn</code>, <code>channel</code></td></tr>
+        <tr><td data-fr="<b>Requête</b>"><b>Query</b></td><td data-fr="instruction">statement</td><td data-fr="Une demande de données ou de modification, se terminant (par convention) par <code>;</code>">A request for data or a change, ending (conventionally) in <code>;</code></td></tr>
+        <tr><td data-fr="<b>Clause</b>"><b>Clause</b></td><td>—</td><td data-fr="Une partie d'une instruction : <code>SELECT…</code>, <code>WHERE…</code>, <code>GROUP BY…</code>">A part of a statement: <code>SELECT…</code>, <code>WHERE…</code>, <code>GROUP BY…</code></td></tr>
+        <tr><td data-fr="<b>Prédicat</b>"><b>Predicate</b></td><td data-fr="condition">condition</td><td data-fr="Un test vrai/faux dans un <code>WHERE</code>/<code>HAVING</code> — <code>amount &gt; 500</code>">A true/false test in a <code>WHERE</code>/<code>HAVING</code> — <code>amount &gt; 500</code></td></tr>
+        <tr><td data-fr="<b>Jeu de résultats</b>"><b>Result set</b></td><td data-fr="résultat">result</td><td data-fr="La table de lignes qu'une requête renvoie">The table of rows a query returns</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h4 data-fr="Trois familles de commandes SQL">Three families of SQL commands</h4>
+  <p data-fr="Les instructions SQL se regroupent en familles. Ce cours — et la revenue assurance — vit presque entièrement dans la dernière.">SQL statements fall into groups. This course — and revenue assurance — lives almost entirely in the last one.</p>
+  <ul class="clean">
+    <li data-fr="<b>DDL — Définition des données</b> (<code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>) : définit la forme des tables et vues."><b>DDL — Data Definition</b> (<code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>): defines the shape of tables and views.</li>
+    <li data-fr="<b>DML — Manipulation des données</b> (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>) : modifie les données dans les tables."><b>DML — Data Manipulation</b> (<code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>): changes the data inside tables.</li>
+    <li data-fr="<b>DQL — Interrogation des données</b> (<code>SELECT</code>) : lit les données. <span class='badge'>C'est 95 % de l'analytique.</span>"><b>DQL — Data Query</b> (<code>SELECT</code>): reads data. <span class="badge">This is 95% of analytics.</span></li>
+  </ul>
+  <div class="callout">
+    <div class="lbl" data-fr="Sûr par conception">Safe by design</div>
+    <p data-fr="L'éditeur SQL de formation n'accepte que des instructions <strong>en lecture seule</strong> (DQL : <code>SELECT</code>, <code>WITH</code>, <code>DESCRIBE</code>…). Vous pouvez explorer librement sans aucun risque de modifier les données.">The training SQL editor only accepts <strong>read-only</strong> statements (DQL: <code>SELECT</code>,
+      <code>WITH</code>, <code>DESCRIBE</code>…). You can explore freely without any risk of changing the data.</p>
+  </div>
+
+  <h2 data-fr="Conception de base : clés &amp; relations">Database design: keys &amp; relationships</h2>
+  <p data-fr="Les vrais systèmes n'entassent pas tout dans une seule table géante. Ils découpent la réalité en plusieurs tables — une par type de chose (un abonné, un compte, une recharge, un canal) — et les relient par des <strong>clés</strong>. Comprendre ces liens est ce qui nous permettra plus tard de <em>réconcilier</em> les données entre systèmes.">Real systems don't cram everything into one giant table. They split reality into several tables — one per
+    kind of thing (a subscriber, an account, a refill, a channel) — and connect them with <strong>keys</strong>.
+    Understanding those connections is what later lets us <em>reconcile</em> data across systems.</p>
+
+  <h4 data-fr="Les clés">Keys</h4>
+  <ul class="clean">
+    <li data-fr="<b>Clé primaire (PK)</b> — une colonne (ou un ensemble) qui identifie <em>de façon unique</em> chaque ligne. Notre vue <code>network_refills</code> a une PK de substitution, <code>txn_id</code>, une par événement."><b>Primary key (PK)</b> — a column (or set) that <em>uniquely</em> identifies each row. Our
+      <code>network_refills</code> view has a surrogate PK, <code>txn_id</code>, one per event.</li>
+    <li data-fr="<b>Clé étrangère (FK)</b> — une colonne qui <em>pointe vers</em> la clé primaire d'une autre table, formant un lien. Le <code>msisdn</code> d'une recharge pointe vers un abonné ; son <code>accountNumber</code> vers un compte."><b>Foreign key (FK)</b> — a column that <em>points at</em> another table's primary key, forming a link.
+      A refill's <code>msisdn</code> points at a subscriber; its <code>accountNumber</code> at an account.</li>
+    <li data-fr="<b>Naturelle vs substitution</b> — une clé <em>naturelle</em> est une donnée du monde réel (un MSISDN) ; une clé de <em>substitution</em> est un id créé par le système (<code>txn_id</code>). La RA crée souvent des clés de substitution pour aligner les enregistrements entre systèmes."><b>Natural vs surrogate</b> — a <em>natural</em> key is real-world data (an MSISDN); a <em>surrogate</em>
+      is a system-minted id (<code>txn_id</code>). RA often mints surrogates to line up records across systems.</li>
+  </ul>
+
+  <h4 data-fr="Relations (cardinalité)">Relationships (cardinality)</h4>
+  <p data-fr="Combien de lignes d'un côté se rapportent à combien de l'autre :">How many rows on one side relate to how many on the other:</p>
+  <div class="diagram">
+    <svg viewBox="0 0 900 250" role="img" aria-label="Entity-relationship diagram of the CDR domain">
+      <defs><marker id="a" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5821f"/></marker></defs>
+      <g font-family="Segoe UI,Arial" font-size="12">
+        <rect x="30" y="95" width="180" height="66" rx="10" fill="#0f2751" stroke="#2e4d8c"/>
+        <text x="120" y="120" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Subscriber</text>
+        <text x="120" y="140" text-anchor="middle" fill="#9fb2d6">PK  msisdn</text>
+        <rect x="360" y="80" width="200" height="96" rx="10" fill="#12203f" stroke="#f5821f"/>
+        <text x="460" y="104" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Refill event</text>
+        <text x="460" y="124" text-anchor="middle" fill="#ffb87d">PK  txn_id</text>
+        <text x="460" y="142" text-anchor="middle" fill="#9fb2d6">FK  msisdn</text>
+        <text x="460" y="159" text-anchor="middle" fill="#9fb2d6">FK  accountNumber · channel</text>
+        <rect x="700" y="30" width="170" height="60" rx="10" fill="#0f2751" stroke="#2e4d8c"/>
+        <text x="785" y="55" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Channel</text>
+        <text x="785" y="74" text-anchor="middle" fill="#9fb2d6">PK  channel</text>
+        <rect x="700" y="160" width="170" height="60" rx="10" fill="#0f2751" stroke="#2e4d8c"/>
+        <text x="785" y="185" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Account</text>
+        <text x="785" y="204" text-anchor="middle" fill="#9fb2d6">PK  accountNumber</text>
+        <g stroke="#f5821f" stroke-width="2" marker-end="url(#a)">
+          <line x1="210" y1="128" x2="358" y2="128"/>
+          <line x1="560" y1="112" x2="698" y2="70"/>
+          <line x1="560" y1="150" x2="698" y2="188"/>
+        </g>
+        <g fill="#ffb87d" font-size="12" font-weight="700">
+          <text x="250" y="120">1</text><text x="336" y="120">∞</text>
+          <text x="600" y="86">∞</text><text x="676" y="66">1</text>
+          <text x="600" y="166">∞</text><text x="676" y="196">1</text>
+        </g>
+        <text x="285" y="150" fill="#9fb2d6" font-size="11">1 → ∞</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="Un abonné a <b>plusieurs</b> recharges (1&nbsp;:&nbsp;∞) ; chaque recharge appartient à <b>un</b> canal et <b>un</b> compte (∞&nbsp;:&nbsp;1).">One subscriber has <b>many</b> refills (1&nbsp;:&nbsp;∞); each refill belongs to <b>one</b> channel and <b>one</b> account (∞&nbsp;:&nbsp;1).</div>
+  </div>
+  <ul class="clean">
+    <li data-fr="<b>Un-à-plusieurs (1:∞)</b> — un abonné, plusieurs recharges. La relation la plus courante."><b>One-to-many (1:∞)</b> — one subscriber, many refills. The most common relationship.</li>
+    <li data-fr="<b>Plusieurs-à-un (∞:1)</b> — plusieurs recharges, un canal. (Même lien, vu de l'autre côté.)"><b>Many-to-one (∞:1)</b> — many refills, one channel. (Same link, seen from the other end.)</li>
+    <li data-fr="<b>Un-à-un (1:1)</b> — ex. un abonné et son unique fiche de profil."><b>One-to-one (1:1)</b> — e.g. a subscriber and their single profile record.</li>
+    <li data-fr="<b>Plusieurs-à-plusieurs (∞:∞)</b> — résolu par une table de <em>jonction</em> (ex. abonnés ↔ promotions)."><b>Many-to-many (∞:∞)</b> — resolved with a <em>junction</em> table (e.g. subscribers ↔ promotions).</li>
+  </ul>
+
+  <h4 data-fr="Pourquoi découper les données ? — la normalisation, en bref">Why split data up? — normalization, briefly</h4>
+  <p data-fr="La <strong>normalisation</strong> consiste à organiser les colonnes en tables reliées pour que chaque fait soit stocké <em>une seule fois</em>. Stockez les détails d'un canal une fois dans une table <code>Channel</code> et <em>référencez-la</em>, plutôt que de les répéter sur chaque recharge. Cela évite anomalies de mise à jour et contradictions. L'inverse — la <strong>dénormalisation</strong> — aplatit délibérément les données en tables larges pour une analytique rapide ; notre <code>air_a6</code> décodé est exactement cela (voir <a href='storage.html'>Stockage</a>). Les deux sont de bons choix, pour des usages différents."><strong>Normalization</strong> is organising columns into related tables so each fact is stored <em>once</em>.
+    Store a channel's details once in a <code>Channel</code> table and <em>reference</em> it, rather than repeating
+    them on every refill. That prevents update anomalies and contradictions. The opposite —
+    <strong>denormalization</strong> — deliberately flattens data back into wide tables for fast analytics; our
+    decoded <code>air_a6</code> is exactly that (see <a href="storage.html">Storage</a>). Both are right choices,
+    for different jobs.</p>
+
+  <h2 data-fr="Voir les concepts en direct">See the concepts live</h2>
+  <p data-fr="Ces requêtes s'exécutent sur les vraies données — repérez la clé primaire et la relation un-à-plusieurs en action.">These run against the real data — notice the primary key, and the one-to-many relationship in action.</p>
+  <div id="foundation-ex"></div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Où cela mène">Where this leads</div>
+    <p data-fr="Clés et relations ne sont pas que de la théorie : parce que des systèmes différents stockent les mêmes événements dans leurs propres tables, la clé est ce qui permet de les aligner et de les <em>réconcilier</em>. C'est le cœur de la revenue assurance — et précisément là qu'interviennent les <a href='sql-reconciliation.html'>jointures</a>. Mais d'abord, familiarisez-vous avec le langage dans <a href='sql-basics.html'>SQL — Bases</a>.">Keys and relationships aren't just theory: because different systems store the same events in their own
+      tables, the key is what lets you line them up and <em>reconcile</em> them. That's the heart of revenue
+      assurance — and exactly where <a href="sql-reconciliation.html">joins</a> come in. First, though, get fluent
+      with the language in <a href="sql-basics.html">SQL Basics</a>.</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>
+CDRPortal.renderQueries("foundation-ex", [
+  { id:"f1", title:"A primary key: one row per txn_id",
+    title_fr:"Une clé primaire : une ligne par txn_id",
+    note:"network_refills gives every refill a unique surrogate key, txn_id.",
+    note_fr:"network_refills donne à chaque recharge une clé de substitution unique, txn_id.",
+    expect:"5 rows, each with a distinct txn_id.",
+    expect_fr:"5 lignes, chacune avec un txn_id distinct.",
+    sql:"SELECT txn_id, msisdn, channel, network_amount\nFROM network_refills\nORDER BY txn_id\nLIMIT 5;" },
+  { id:"f2", title:"A one-to-many relationship in action",
+    title_fr:"Une relation un-à-plusieurs en action",
+    note:"One subscriber (msisdn) relating to many refill rows.",
+    note_fr:"Un abonné (msisdn) relié à plusieurs lignes de recharge.",
+    expect:"Numbers with several refills — the '∞' side of 1:∞.",
+    expect_fr:"Des numéros avec plusieurs recharges — le côté « ∞ » de 1:∞.",
+    sql:"SELECT msisdn, count(*) AS refills\nFROM network_refills\nGROUP BY msisdn\nHAVING count(*) > 1\nORDER BY refills DESC;" },
+  { id:"f3", title:"Counting the entities",
+    title_fr:"Compter les entités",
+    note:"How many events, distinct subscribers, and channels the data holds.",
+    note_fr:"Combien d'événements, d'abonnés distincts et de canaux contient le jeu de données.",
+    expect:"992 events across ~960 subscribers and ~6 channels.",
+    expect_fr:"992 événements sur ~960 abonnés et ~6 canaux.",
+    sql:"SELECT count(*)               AS refill_events,\n       count(DISTINCT msisdn) AS subscribers,\n       count(DISTINCT channel) AS channels\nFROM air_a6;" },
+]);
+</script>
+</body>
+</html>

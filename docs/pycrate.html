@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>The pycrate library — capabilities</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="Approfondissement · le moteur de décodage">Deep dive · the decoding engine</div>
+    <h1 data-fr="pycrate — <span class='grad'>la boîte à outils des protocoles télécom</span> derrière notre décodeur">pycrate — <span class="grad">the telecom protocol toolkit</span> behind our decoder</h1>
+    <p class="lead" data-fr="Au <a href='decoders.html'>Module 4</a>, nous avons utilisé un petit coin de pycrate — son codec ASN.1 BER générique — pour ouvrir les fichiers AIR. Mais pycrate est une bibliothèque complète pour construire, encoder et décoder les formats binaires des réseaux mobiles. Comprendre ce qu'elle sait faire montre jusqu'où cette plateforme peut grandir au-delà des CDR de recharge.">In <a href="decoders.html">Module 4</a> we used one small corner of pycrate — its generic
+      ASN.1 BER codec — to crack open AIR files. But pycrate is a whole library for building, encoding and
+      decoding the binary formats of mobile networks. Understanding what it can do shows how far this platform
+      can grow beyond refill CDRs.</p>
+  </section>
+
+  <div class="grid cols-4">
+    <div class="stat"><div class="v">7</div><div class="k" data-fr="Encodages ASN.1">ASN.1 encodings</div><div class="sub">BER·CER·DER·PER·OER·GSER</div></div>
+    <div class="stat"><div class="v">70+</div><div class="k" data-fr="Specs ASN.1 compilées">Compiled ASN.1 specs</div><div class="sub">3GPP · ITU · IETF</div></div>
+    <div class="stat"><div class="v">40+</div><div class="k" data-fr="Codecs de protocoles mobiles">Mobile protocol codecs</div><div class="sub">NAS · GTP · SCCP · SMS…</div></div>
+    <div class="stat"><div class="v">261</div><div class="k" data-fr="Specs CSN.1">CSN.1 specs</div><div class="sub" data-fr="radio GSM / GPRS">GSM / GPRS radio</div></div>
+  </div>
+  <p class="small muted" data-fr="Chiffres pour le <code>pycrate==0.8.1</code> installé dans le <code>.venv</code> de ce projet. pycrate est open-source (GPLv2), maintenu par P1&nbsp;Security / Benoit&nbsp;Michau.">Figures are for the <code>pycrate==0.8.1</code> installed in this project's
+    <code>.venv</code>. pycrate is open-source (GPLv2), maintained by P1&nbsp;Security / Benoit&nbsp;Michau.</p>
+
+  <h2 data-fr="Ce qu'est pycrate">What pycrate is</h2>
+  <p data-fr="pycrate (« <em>Python craft</em> ») est un cadre pour <strong>décrire des structures de données binaires et les encoder/décoder</strong>. Son objet initial est les réseaux cellulaires, donc il embarque un énorme ensemble de définitions de protocoles prêtes à l'emploi — mais c'est tout autant une boîte à outils générale : elle analyse même des PNG, du MPEG-4 et des binaires ELF. Deux choses la rendent spéciale pour nous :">pycrate ("<em>Python craft</em>") is a framework for <strong>describing binary data structures and
+    encoding/decoding them</strong>. Its original focus is cellular networks, so it ships an enormous set of
+    ready-to-use protocol definitions — but it's equally a general toolkit: it even parses PNGs, MPEG-4 and ELF
+    binaries. Two things make it special for us:</p>
+  <ul class="clean">
+    <li data-fr="<b>Un runtime ASN.1 générique</b> capable de parcourir un flux BER/TLV <em>sans</em> la spec formelle — exactement comme nous décodons les enregistrements AIR propriétaires."><b>A generic ASN.1 runtime</b> that can walk a BER/TLV stream <em>without</em> the formal spec — exactly
+      how we decode proprietary AIR records.</li>
+    <li data-fr="<b>Une bibliothèque de spécifications compilées</b> — dont des formats de charging télécom comme <b>TAP3</b> et un module <b>CDR</b> générique — pour que la <em>même</em> bibliothèque passe au décodage complet, conforme aux normes, quand vous avez la spec."><b>A library of compiled specifications</b> — including telecom charging formats like <b>TAP3</b> and a
+      generic <b>CDR</b> module — so the <em>same</em> library scales up to fully-specified, standards-based
+      decoding when you have the spec.</li>
+  </ul>
+
+  <h2 data-fr="Comment c'est agencé">How it's put together</h2>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker">core</div><h3>pycrate_core</h3><p data-fr="Le socle : types d'éléments de base et le curseur bit/octet (<code>Charpy</code>) sur lequel boucle notre décodeur.">The foundation: base element types and the bit/byte cursor (<code>Charpy</code>) our decoder loops over.</p></div>
+    <div class="card"><div class="kicker">asn1c</div><h3>pycrate_asn1c</h3><p data-fr="Un <b>compilateur</b> ASN.1 : transforme toute spécification ASN.1 en objets Python prêts à l'emploi.">An ASN.1 <b>compiler</b>: turn any ASN.1 specification into ready-to-use Python objects.</p></div>
+    <div class="card"><div class="kicker">asn1rt</div><h3>pycrate_asn1rt</h3><p data-fr="Le <b>runtime</b> ASN.1 et les codecs — BER, CER, DER, PER, OER, GSER. C'est là que vit <code>ASN1CodecBER.decode_tlv</code>.">The ASN.1 <b>runtime</b> and codecs — BER, CER, DER, PER, OER, GSER. This is what <code>ASN1CodecBER.decode_tlv</code> lives in.</p></div>
+    <div class="card"><div class="kicker">asn1dir</div><h3>pycrate_asn1dir</h3><p data-fr="70+ <b>specs pré-compilées</b> prêtes à importer — S1AP, NGAP, RANAP, MAP, TAP3, LPP, X.509 et plus.">70+ <b>pre-compiled specs</b> ready to import — S1AP, NGAP, RANAP, MAP, TAP3, LPP, X.509 and more.</p></div>
+    <div class="card"><div class="kicker">mobile</div><h3>pycrate_mobile</h3><p data-fr="Codecs écrits à la main pour les protocoles non-ASN.1 — NAS, GTP, SCCP/SIGTRAN, SMS, PFCP…">Hand-written codecs for protocols that aren't ASN.1 — NAS, GTP, SCCP/SIGTRAN, SMS, PFCP…</p></div>
+    <div class="card"><div class="kicker">csn1 / csn1dir</div><h3>CSN.1</h3><p data-fr="Runtime + 261 specs pour l'encodage CSN.1 orienté bits utilisé dans les messages radio GSM/GPRS.">Runtime + 261 specs for the bit-oriented CSN.1 encoding used across GSM/GPRS radio messages.</p></div>
+    <div class="card"><div class="kicker">diameter</div><h3>pycrate_diameter</h3><p data-fr="Le protocole de base Diameter &amp; ses AVP — la signalisation derrière le charging et la policy modernes (Gy/Gx/S6a).">The Diameter base protocol &amp; AVPs — the signalling behind modern charging and policy (Gy/Gx/S6a).</p></div>
+    <div class="card"><div class="kicker">corenet</div><h3>pycrate_corenet</h3><p data-fr="Un petit <b>cœur de réseau</b> mobile exécutable (S1/NAS/GTP) pour des tests en labo avec de vrais terminaux.">A small, runnable mobile <b>core network</b> (S1/NAS/GTP) for lab testing against real handsets.</p></div>
+    <div class="card"><div class="kicker">media / crypto / ether</div><h3 data-fr="et plus">and more</h3><p data-fr="Analyseurs pour PNG/JPEG/MPEG-4/ELF, primitives de crypto et structures Ethernet/IP.">Parsers for PNG/JPEG/MPEG-4/ELF, crypto primitives, and Ethernet/IP structures.</p></div>
+  </div>
+
+  <h2 data-fr="Les encodages ASN.1 qu'il parle">ASN.1 encodings it speaks</h2>
+  <p data-fr="ASN.1 sépare <em>ce que</em> sont les données (le schéma) de <em>comment</em> elles sont sérialisées (les règles d'encodage). pycrate implémente toute la famille — c'est pourquoi il gère aussi bien les enregistrements de charging verbeux que la signalisation radio compactée en bits :">ASN.1 separates <em>what</em> the data is (the schema) from <em>how</em> it's serialised (the encoding
+    rules). pycrate implements the whole family — which is why it handles everything from verbose charging
+    records to bit-packed radio signalling:</p>
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr><th>Codec</th><th data-fr="Règles d'encodage">Encoding rules</th><th data-fr="Usage typique">Typical use</th></tr></thead>
+      <tbody>
+        <tr><td><b>BER</b></td><td data-fr="Basic Encoding Rules (TLV, auto-descriptif)">Basic Encoding Rules (TLV, self-describing)</td><td data-fr="Charging/CDR, TAP3, SNMP — <b>ce que nous utilisons pour AIR</b>">Charging/CDRs, TAP3, SNMP — <b>what we use for AIR</b></td></tr>
+        <tr><td><b>CER / DER</b></td><td data-fr="Canonical / Distinguished (BER déterministe)">Canonical / Distinguished (deterministic BER)</td><td data-fr="Sécurité &amp; signatures — X.509, CMS, PKI">Security &amp; signatures — X.509, CMS, PKI</td></tr>
+        <tr><td><b>PER</b></td><td data-fr="Packed Encoding Rules (aligné &amp; non aligné)">Packed Encoding Rules (aligned &amp; unaligned)</td><td data-fr="Signalisation radio/cœur compacte — S1AP, NGAP, RRC">Compact radio/core signalling — S1AP, NGAP, RRC</td></tr>
+        <tr><td><b>OER</b></td><td>Octet Encoding Rules</td><td data-fr="Encodage rapide, aligné octet (ex. ITS / V2X)">Fast, byte-aligned encoding (e.g. ITS / V2X)</td></tr>
+        <tr><td><b>GSER</b></td><td>Generic String Encoding Rules</td><td data-fr="Affichage lisible des valeurs / débogage">Human-readable value printing / debugging</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 data-fr="Spécifications de protocoles livrées">Shipped protocol specifications</h2>
+  <p data-fr="Un tour de ce qui est décodable clé en main — groupé par domaine. Le charging &amp; roaming est mis en avant car c'est le plus proche de la revenue assurance.">A tour of what's decodable out of the box — grouped by domain. Charging &amp; roaming is highlighted
+    because it's closest to revenue assurance.</p>
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr><th data-fr="Domaine">Domain</th><th data-fr="Spécifications (exemples)">Specifications (examples)</th></tr></thead>
+      <tbody>
+        <tr><td><b data-fr="Charging &amp; roaming">Charging &amp; roaming</b> <span class="badge ra" data-fr="pertinent RA">RA-relevant</span></td>
+          <td data-fr="<b>TAP3</b> (enregistrements de charging d'itinérance), <b>CDR</b> (charging générique), <b>CAP</b> (CAMEL), Diameter (charging en ligne Gy)"><b>TAP3</b> (roaming charging records), <b>CDR</b> (generic charging), <b>CAP</b> (CAMEL), Diameter (Gy online charging)</td></tr>
+        <tr><td data-fr="Signalisation cœur de réseau">Core network signalling</td><td>MAP, TCAP, RANAP, RNSAP, NBAP, HNBAP, RUA, SS (supplementary services)</td></tr>
+        <tr><td data-fr="Interfaces 4G / 5G">4G / 5G interfaces</td><td>S1AP, X2AP, NGAP, XnAP, E1AP, F1AP, M2AP, M3AP (eNB/gNB signalling)</td></tr>
+        <tr><td data-fr="Contrôle des ressources radio">Radio resource control</td><td>RRC3G, RRCLTE, RRCNR (+ 261 CSN.1 specs for GSM/GPRS radio)</td></tr>
+        <tr><td data-fr="Positionnement (LBS)">Positioning (LBS)</td><td>LPP, LPPa, LPPe, RRLP, ULP/ILP, NRPPa</td></tr>
+        <tr><td data-fr="Mobile non-ASN.1 (pycrate_mobile)">Non-ASN.1 mobile (pycrate_mobile)</td><td>NAS 2G/3G (TS24008), 4G EMM/ESM (TS24301), 5G 5GMM/5GSM (TS24501), GTP-C/U, PFCP, SCCP, SIGTRAN/M3UA, ISUP, SMS, BSSAP/BSSMAP</td></tr>
+        <tr><td data-fr="Interception légale">Lawful intercept</td><td>LI3GPP, LIETSI, LIX3GPP</td></tr>
+        <tr><td data-fr="Sécurité &amp; PKI">Security &amp; PKI</td><td>X.509, PKIX, CMS, Kerberos, AES-CCM/GCM</td></tr>
+        <tr><td>V2X / ITS</td><td>ITS CAM / DENM / VAM, IEEE 1609.2</td></tr>
+        <tr><td data-fr="Gestion &amp; multimédia">Management &amp; multimedia</td><td>SNMP, LDAP, H.225/H.235/H.245/H.248</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers — pourquoi c'est important">For managers — why this matters</div>
+    <p data-fr="Une seule bibliothèque open-source couvre pratiquement tous les formats binaires qu'émet votre réseau — charging, signalisation, radio, roaming. Cela signifie <strong>aucune licence de décodeur par format et aucune dépendance au fournisseur</strong> : les mêmes compétences et outils qui lisent les recharges AIR d'aujourd'hui pourront lire demain les fichiers TAP3 d'itinérance, les enregistrements de session 5G ou le charging Diameter.">One open-source library covers virtually every binary format your network emits — charging, signalling,
+      radio, roaming. That means <strong>no per-format decoder licences and no vendor lock-in</strong>: the same
+      skills and tooling that read today's AIR refills can read roaming TAP3 files, 5G session records or
+      Diameter charging tomorrow.</p>
+  </div>
+
+  <h2 data-fr="Comment <em>nous</em> l'utilisons — et comment aller plus loin">How <em>we</em> use it — and how to go further</h2>
+  <p data-fr="Notre décodeur emprunte la voie générique : pas de spec, on parcourt simplement l'arbre TLV. C'est le bon choix pour un format propriétaire comme AIR :">Our decoder uses the generic path: no spec, just walk the TLV tree. That's the right call for a
+    proprietary format like AIR:</p>
+  <pre data-sql><code># What cdr_decode.py does — generic BER, no spec required
+from pycrate_core.charpy import Charpy
+from pycrate_asn1rt.codecs import ASN1CodecBER
+
+cursor = Charpy(raw_bytes)
+record = ASN1CodecBER.decode_tlv(cursor)   # -> [(class, tag), value] tree</code></pre>
+
+  <p data-fr="Quand vous <em>avez</em> une spec — par exemple des fichiers TAP3 d'itinérance, ou des captures de signalisation S1AP — vous importez le module compilé et décodez vers des champs entièrement nommés. Le schéma ressemble à ceci :">When you <em>do</em> have a spec — say roaming TAP3 files, or S1AP signalling captures — you import the
+    compiled module and decode into fully-named fields. The pattern looks like this:</p>
+  <pre data-sql><code># Fully-specified decoding with a shipped spec (illustrative)
+from pycrate_asn1dir import TAP3                 # roaming charging records (BER)
+pdu = TAP3.DataInterChange.DataInterChange
+pdu.from_ber(open('roaming.tap','rb').read())
+print(pdu.to_asn1())                             # human-readable, fully labelled
+
+from pycrate_asn1dir import S1AP                 # 4G eNB signalling (PER)
+s1 = S1AP.S1AP_PDU_Descriptions.S1AP_PDU
+s1.from_aper(packet_bytes)                       # aligned PER
+val = s1()                                       # nested Python dict of the message</code></pre>
+
+  <div class="callout">
+    <div class="lbl" data-fr="À retenir">The takeaway</div>
+    <p data-fr="Le décodeur BER générique vous rend productif sur <em>n'importe quel</em> format de charging BER immédiatement (comme avec AIR). Les specs compilées vous donnent des champs exacts, étiquetés selon les normes, quand vous les avez. Même bibliothèque, mêmes compétences — vous choisissez la profondeur selon le format.">The generic BER decoder gets you productive on <em>any</em> BER charging format immediately (as we did
+      with AIR). The compiled specs get you exact, standards-labelled fields when you have them. Same library,
+      same skills — you choose the depth per format.</p>
+  </div>
+
+  <h2 data-fr="Où aller ensuite">Where to take it next</h2>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker" data-fr="Charging">Charging</div><h3 data-fr="Décoder le TAP3 d'itinérance">Decode roaming TAP3</h3><p data-fr="Utilisez la spec TAP3 livrée pour réconcilier les charges des partenaires d'itinérance — une source de données RA naturelle.">Use the shipped TAP3 spec to reconcile roaming-partner charges — a natural next revenue-assurance data source.</p></div>
+    <div class="card"><div class="kicker" data-fr="Remplir les cartes">Fill the maps</div><h3 data-fr="Mapper CCN / OCC">Map CCN / OCC</h3><p data-fr="Lancez <code>make map</code> pour échafauder les noms de champs des formats Ericsson frères depuis un échantillon. Voir <a href='decoders.html'>Module 4</a>.">Run <code>make map</code> to scaffold field names for the sibling Ericsson formats from a sample. See <a href="decoders.html">Module 4</a>.</p></div>
+    <div class="card"><div class="kicker" data-fr="Signalisation">Signalling</div><h3 data-fr="Corréler avec le réseau">Correlate with the network</h3><p data-fr="Décodez des captures GTP / Diameter / S1AP pour relier les événements de charging aux sessions — détection de fraude &amp; de fuites plus poussée.">Decode GTP / Diameter / S1AP captures to tie charging events back to sessions — deeper fraud &amp; leakage detection.</p></div>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

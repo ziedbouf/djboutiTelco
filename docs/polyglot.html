@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M2 · Polyglot Persistence</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow">Module 2</div>
+    <h1 data-fr="Persistance polyglotte : une charge ≠ une base">Polyglot persistence: one workload ≠ one database</h1>
+    <p class="lead" data-fr="La <strong>persistance polyglotte</strong>, c'est utiliser délibérément des stockages <em>différents</em> pour des tâches différentes, au lieu de tout forcer dans un seul. Une plateforme de revenue assurance touche plusieurs charges de travail très différentes — et le « meilleur » stockage est différent pour chacune."><strong>Polyglot persistence</strong> means deliberately using <em>different</em> data
+      stores for different jobs, instead of forcing everything into one. A revenue-assurance platform touches
+      several very different workloads — and the "best" store is different for each.</p>
+  </section>
+
+  <h2 data-fr="Pourquoi pas une seule base ?">Why not just one database?</h2>
+  <p data-fr="Un même CDR traverse des tâches aux besoins opposés : <strong>déposer des millions d'enregistrements à bas coût</strong>, <strong>retrouver un abonné en millisecondes</strong>, <strong>balayer des milliards de lignes pour une réconciliation quotidienne</strong>, <strong>faire une recherche plein-texte pour une enquête</strong>, et <strong>conserver des années d'archive à coût quasi nul</strong>. Aucun moteur n'excelle sur tout — donc les plateformes matures les combinent.">A single CDR flows through jobs with opposing needs: <strong>land millions of records cheaply</strong>,
+    <strong>look up one subscriber in milliseconds</strong>, <strong>scan billions of rows for a daily
+    reconciliation</strong>, <strong>full-text search an investigation</strong>, and <strong>keep years of
+    archive at near-zero cost</strong>. No one engine is excellent at all of these — so mature platforms mix
+    them.</p>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers">For managers</div>
+    <p data-fr="Le polyglotte, ce n'est pas « plus de bases pour le plaisir » — chaque stockage est choisi pour réduire un coût ou un risque précis (latence, coût de stockage, ou temps d'ingénierie). Le compromis est la complexité opérationnelle, donc on n'ajoute un stockage que quand une vraie charge le justifie. Aujourd'hui, cette boîte à outils tourne sur <strong>un seul</strong> stockage (DuckDB) ; la matrice ci-dessous est votre carte pour savoir quand en ajouter.">Polyglot isn't "more databases for their own sake" — each store is chosen to cut a specific cost or risk
+      (latency, storage $, or engineering time). The trade-off is operational complexity, so you add a store
+      only when a real workload justifies it. Today this toolkit runs on <strong>one</strong> store (DuckDB);
+      the matrix below is your map for when to add more.</p>
+  </div>
+
+  <h2 data-fr="Matrice d'évaluation">Evaluation matrix</h2>
+  <p data-fr="<em>Classes</em> de stockage notées pour les charges CDR télécom / revenue assurance. Les notes sont indicatives (5 = excellent, 1 = faible) et décrivent la classe, avec un produit représentatif cité.">Store <em>classes</em> rated for telecom CDR / revenue-assurance workloads. Ratings are directional
+    (5 = excellent, 1 = poor) and describe the class, with a representative product named.</p>
+
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr>
+        <th data-fr="Classe de stockage (exemple)">Store class (example)</th>
+        <th data-fr="Analytique<br>SQL ad-hoc">Ad-hoc<br>SQL analytics</th>
+        <th data-fr="Ingestion<br>haut volume">High-volume<br>ingest</th>
+        <th data-fr="Accès<br>ponctuels">Point<br>lookups</th>
+        <th data-fr="Échelle<br>horizontale">Horizontal<br>scale</th>
+        <th data-fr="Simplicité<br>d'exploitation">Ops<br>simplicity</th>
+        <th data-fr="Schéma<br>flexible">Flexible<br>schema</th>
+        <th data-fr="Rôle RA le plus adapté">Best-fit RA role</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><b>Relational</b> <span class="muted">(PostgreSQL)</span></td>
+          <td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r3">3</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r2">2</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r2">2</span></td>
+          <td data-fr="Service opérationnel, dimensions, gestion de cas">Operational serving, dimensions, case management</td></tr>
+        <tr><td><b>Columnar / OLAP</b> <span class="muted">(DuckDB, ClickHouse)</span></td>
+          <td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r2">2</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r3">3</span></td>
+          <td data-fr="<b>Analytique &amp; réconciliation</b> — notre choix aujourd'hui"><b>Analytics &amp; reconciliation</b> — our choice today</td></tr>
+        <tr><td><b>Document</b> <span class="muted">(MongoDB)</span></td>
+          <td class="num"><span class="rate r2">2</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r3">3</span></td><td class="num"><span class="rate r5">5</span></td>
+          <td data-fr="Zone de dépôt d'enregistrements bruts / semi-structurés">Raw / semi-structured record staging</td></tr>
+        <tr><td><b>Key-Value</b> <span class="muted">(Redis)</span></td>
+          <td class="num"><span class="rate r1">1</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r2">2</span></td>
+          <td data-fr="Soldes à chaud, compteurs de vélocité temps réel">Hot balances, real-time velocity counters</td></tr>
+        <tr><td><b>Wide-column</b> <span class="muted">(Cassandra)</span></td>
+          <td class="num"><span class="rate r2">2</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r2">2</span></td><td class="num"><span class="rate r3">3</span></td>
+          <td data-fr="Capture massive de CDR à forte écriture">Massive write-heavy CDR capture</td></tr>
+        <tr><td><b>Search</b> <span class="muted">(Elasticsearch)</span></td>
+          <td class="num"><span class="rate r3">3</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r3">3</span></td><td class="num"><span class="rate r4">4</span></td>
+          <td data-fr="Enquête, exploration plein-texte, alerting">Investigation, free-text drill-down, alerting</td></tr>
+        <tr><td><b>Object store / lake</b> <span class="muted">(Parquet on S3)</span></td>
+          <td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r1">1</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r4">4</span></td>
+          <td data-fr="Zone d'atterrissage bon marché &amp; archive long terme">Cheap landing zone &amp; long-term archive</td></tr>
+        <tr><td><b>Time-series</b> <span class="muted">(TimescaleDB)</span></td>
+          <td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r5">5</span></td><td class="num"><span class="rate r3">3</span></td><td class="num"><span class="rate r4">4</span></td><td class="num"><span class="rate r3">3</span></td><td class="num"><span class="rate r2">2</span></td>
+          <td data-fr="Tableaux de tendance, suivi de KPI dans le temps">Trend dashboards, KPI monitoring over time</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted" data-fr="Note : <span class='rate r5'>5</span> excellent · <span class='rate r4'>4</span> bon · <span class='rate r3'>3</span> correct · <span class='rate r2'>2</span> limité · <span class='rate r1'>1</span> faible. DuckDB obtient 4 en échelle/ops en tant que <em>classe</em> (embarqué = ops triviale mais mono-nœud ; ClickHouse = distribué mais plus lourd).">Rating: <span class="rate r5">5</span> excellent · <span class="rate r4">4</span> good ·
+    <span class="rate r3">3</span> fair · <span class="rate r2">2</span> limited · <span class="rate r1">1</span> poor.
+    DuckDB scores 4 on scale/ops as a <em>class</em> (embedded = trivial ops but single-node; ClickHouse = distributed but heavier).</p>
+
+  <h2 data-fr="Quel stockage pour quelle étape ?">Which store for which stage?</h2>
+  <p data-fr="Reliez les stockages au <a href='platform.html'>pipeline RA</a>. Chacun est choisi pour la charge de ce maillon — c'est la persistance polyglotte en pratique.">Map the stores onto the <a href="platform.html">RA pipeline</a>. Each is chosen for the workload at that
+    hop — this is polyglot persistence in practice.</p>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker" data-fr="Déposer">Land</div><h3>Object store / lake</h3><p data-fr="Déversez chaque <code>.AIR.gz</code> brut et le Parquet décodé à bas coût et de façon immuable. Infini, auditable, quelques centimes le Go.">Dump every raw <code>.AIR.gz</code> and decoded Parquet cheaply and immutably. Infinite, auditable, pennies per GB.</p></div>
+    <div class="card"><div class="kicker" data-fr="Servir à chaud">Serve hot</div><h3>Key-Value</h3><p data-fr="Accès sous la milliseconde aux soldes et compteurs de vélocité dont le réseau a besoin en temps réel.">Sub-millisecond balance and velocity-counter lookups the network needs in real time.</p></div>
+    <div class="card"><div class="kicker" data-fr="Analyser">Analyse</div><h3>Columnar / OLAP</h3><p data-fr="Réconciliations balayer-et-agréger et règles de fraude. <b>C'est ce que nous utilisons aujourd'hui (DuckDB).</b>">Scan-and-aggregate reconciliations and fraud rules. <b>This is what we use today (DuckDB).</b></p></div>
+    <div class="card"><div class="kicker" data-fr="Enquêter">Investigate</div><h3>Search</h3><p data-fr="Pivots plein-texte sur comptes, MSISDN et notes de cas quand un analyste suit une piste.">Free-text pivots across accounts, MSISDNs and case notes when an analyst chases a lead.</p></div>
+    <div class="card"><div class="kicker" data-fr="Exploiter">Operate</div><h3>Relational</h3><p data-fr="Gestion de cas, données de dimension/référence, et tout ce qui exige transactions et intégrité.">Case management, dimension/reference data, and anything that needs transactions and integrity.</p></div>
+    <div class="card"><div class="kicker" data-fr="Archiver">Archive</div><h3>Object store / lake</h3><p data-fr="Des années d'historique pour l'audit &amp; le régulateur, interrogées ponctuellement sur place avec un moteur OLAP.">Years of history for audit &amp; regulator, queried occasionally in place with an OLAP engine.</p></div>
+  </div>
+
+  <h2 data-fr="Où se situe cette boîte à outils">Where this toolkit sits</h2>
+  <div class="callout">
+    <div class="lbl" data-fr="Aujourd'hui : mono-stockage, à dessein">Today: single-store, on purpose</div>
+    <p data-fr="Notre plateforme tourne entièrement sur <strong>DuckDB au-dessus de fichiers CSV/Parquet</strong> — une dépendance, zéro serveur. C'est le bon <em>premier</em> choix : la charge RA dominante est l'analytique SQL ad-hoc, où l'OLAP columnar est le meilleur, et un moteur embarqué ne coûte rien à exploiter. C'est aussi un socle propre — comme les données décodées ne sont que des fichiers, ajouter un lac, un index de recherche ou un cache clé-valeur plus tard est additif, pas une migration.">Our platform runs entirely on <strong>DuckDB over CSV/Parquet files</strong> — one dependency, zero
+      servers. That's the right <em>first</em> choice: the dominant RA workload is ad-hoc SQL analytics, where
+      columnar OLAP scores highest, and an embedded engine costs nothing to operate. It's also a clean
+      foundation — because the decoded data is just files, adding a lake, a search index or a key-value cache
+      later is additive, not a migration.</p>
+  </div>
+  <p data-fr="Suite : le <a href='storage.html'>Module 3</a> zoome sur la distinction SQL-vs-NoSQL et montre exactement comment DuckDB transforme nos CSV faiblement typés en vues fortement typées, prêtes à interroger.">Next: <a href="storage.html">Module 3</a> zooms into the SQL-vs-NoSQL distinction and shows exactly how
+    DuckDB turns our loosely-typed CSVs into strongly-typed, query-ready views.</p>
+
+</div>
+
+<script src="assets/site.js"></script>
+</body>
+</html>

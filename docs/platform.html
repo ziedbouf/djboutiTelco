@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M1 · Revenue Assurance &amp; the Data Platform</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow">Module 1</div>
+    <h1 data-fr="Revenue Assurance &amp; la plateforme de données">Revenue Assurance &amp; the Data Platform</h1>
+    <p class="lead" data-fr="La revenue assurance (RA) est la discipline qui s'assure qu'un opérateur <em>facture et encaisse</em> réellement tout ce qu'il délivre. Avant de pouvoir assurer le revenu, il faut le <strong>voir</strong> — c'est-à-dire transformer les enregistrements réseau binaires en données interrogeables.">Revenue assurance (RA) is the discipline of making sure a telecom actually
+      <em>bills and collects</em> everything it delivers. Before you can assure revenue, you have to
+      <strong>see</strong> it — and that means turning binary network records into data you can query.</p>
+  </section>
+
+  <h2 data-fr="Qu'est-ce que la revenue assurance ?">What is revenue assurance?</h2>
+  <p data-fr="Chaque recharge prépayée, appel, SMS et session data génère un <strong>CDR</strong> — un Call/Charging Detail Record. Entre l'élément réseau qui émet le CDR et l'argent qui arrive en banque, il y a des dizaines de sauts où la valeur disparaît discrètement. La RA est la fonction de contrôle qui mesure cet écart et le referme.">Every prepaid top-up, call, SMS and data session generates a <strong>CDR</strong> — a Call/Charging
+    Detail Record. Between the network element that emits the CDR and the money that lands in the bank,
+    there are dozens of hops where value quietly disappears. RA is the control function that measures that
+    gap and closes it.</p>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers">For managers</div>
+    <p data-fr="Les études du secteur situent la fuite de revenu télécom autour de <strong>1 à 5 % du chiffre d'affaires</strong>. Sur le petit échantillon de 992 enregistrements de cet atelier, nous trouvons déjà <strong>~170 160 DJF (28 % de la valeur)</strong> non rattachables à un canal de vente. La RA transforme cette perte invisible en un chiffre suivi et actionnable.">Industry studies put telecom revenue leakage at roughly <strong>1–5% of turnover</strong>. On this
+      workshop's tiny 992-record sample we already find <strong>~170,160 DJF (28% of value)</strong> that
+      can't be attributed to a sales channel. RA turns that from an invisible loss into a tracked,
+      closeable number.</p>
+  </div>
+
+  <h3 data-fr="Où le revenu fuit">Where revenue leaks</h3>
+  <div class="grid cols-2">
+    <div class="card"><h4 data-fr="💧 Fuites de collecte">💧 Collection gaps</h4><p class="muted" data-fr="Enregistrements perdus entre le commutateur et la médiation — l'événement a eu lieu mais n'a jamais été tarifé. Nous le testons par un contrôle de <a href='#try'>continuité de séquence</a>.">Records dropped between the switch and mediation — the event happened but was never rated. We test this with a <a href="#try">sequence-continuity</a> check.</p></div>
+    <div class="card"><h4 data-fr="🏷️ Fuites d'attribution">🏷️ Attribution gaps</h4><p class="muted" data-fr="Revenu non rattachable à un canal, produit ou compte — de l'argent réel qu'on ne peut ni réconcilier ni commissionner correctement.">Revenue that can't be tied to a channel, product or account — real money you can't reconcile or commission correctly.</p></div>
+    <div class="card"><h4 data-fr="🔁 Double comptage">🔁 Double counting</h4><p class="muted" data-fr="Des CDR dupliqués/rejoués créditent un client deux fois et faussent le revenu. Une requête de contrôle prouve si cela se produit.">Duplicated/replayed CDRs credit a customer twice and misstate revenue. A control query proves whether it's happening.</p></div>
+    <div class="card"><h4 data-fr="🧪 Qualité des données">🧪 Data quality</h4><p class="muted" data-fr="Nulls, montants erronés, mauvaise devise — enregistrements non facturables ou mal facturés. Les corriger est souvent le ROI le plus rapide en RA.">Nulls, bad amounts, wrong currency — unbillable or mis-billed records. Fixing these is often the fastest ROI in RA.</p></div>
+  </div>
+
+  <h2 data-fr="La plateforme de données, de bout en bout">The data platform, end to end</h2>
+  <p data-fr="Une plateforme de revenue assurance est un pipeline. Chaque étape a un rôle, et cette boîte à outils met en œuvre toute la chaîne avec deux petites dépendances (pycrate + DuckDB) et une interface navigateur.">A revenue-assurance platform is a pipeline. Each stage has a job, and this toolkit implements the whole
+    chain with two small dependencies (pycrate + DuckDB) and a browser UI.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 980 250" role="img" aria-label="Six-stage data platform pipeline">
+      <defs>
+        <marker id="ah" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5821f"/></marker>
+        <linearGradient id="box" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f2751"/><stop offset="1" stop-color="#0b1f45"/></linearGradient>
+      </defs>
+      <g font-family="Segoe UI,Arial" text-anchor="middle">
+        <g><rect x="18" y="70" width="140" height="70" rx="10" fill="url(#box)" stroke="#213a6b"/>
+          <text x="88" y="98" fill="#eaf1ff" font-size="15" font-weight="700">1 · Ingest</text>
+          <text x="88" y="118" fill="#9fb2d6" font-size="11.5">.AIR.gz files</text></g>
+        <g><rect x="184" y="70" width="140" height="70" rx="10" fill="url(#box)" stroke="#f5821f"/>
+          <text x="254" y="98" fill="#eaf1ff" font-size="15" font-weight="700">2 · Decode</text>
+          <text x="254" y="118" fill="#ffb87d" font-size="11.5">pycrate (BER)</text></g>
+        <g><rect x="350" y="70" width="140" height="70" rx="10" fill="url(#box)" stroke="#f5821f"/>
+          <text x="420" y="98" fill="#eaf1ff" font-size="15" font-weight="700">3 · Store</text>
+          <text x="420" y="118" fill="#ffb87d" font-size="11.5">DuckDB / CSV</text></g>
+        <g><rect x="516" y="70" width="140" height="70" rx="10" fill="url(#box)" stroke="#213a6b"/>
+          <text x="586" y="98" fill="#eaf1ff" font-size="15" font-weight="700">4 · Query</text>
+          <text x="586" y="118" fill="#9fb2d6" font-size="11.5">SQL editor</text></g>
+        <g><rect x="682" y="70" width="140" height="70" rx="10" fill="url(#box)" stroke="#f2b743"/>
+          <text x="752" y="98" fill="#eaf1ff" font-size="15" font-weight="700">5 · Detect</text>
+          <text x="752" y="118" fill="#f0d089" font-size="11.5">RA + fraud rules</text></g>
+        <g><rect x="848" y="70" width="116" height="70" rx="10" fill="url(#box)" stroke="#35c46b"/>
+          <text x="906" y="98" fill="#eaf1ff" font-size="15" font-weight="700">6 · Report</text>
+          <text x="906" y="118" fill="#8ce39d" font-size="11.5">charts / export</text></g>
+        <g stroke="#f5821f" stroke-width="2" marker-end="url(#ah)">
+          <line x1="158" y1="105" x2="182" y2="105"/><line x1="324" y1="105" x2="348" y2="105"/>
+          <line x1="490" y1="105" x2="514" y2="105"/><line x1="656" y1="105" x2="680" y2="105"/>
+          <line x1="822" y1="105" x2="846" y2="105"/>
+        </g>
+        <text x="491" y="34" fill="#9fb2d6" font-size="12.5">Ingest → Decode → Store → Query → Detect → Report</text>
+        <path d="M752,140 C752,200 420,210 420,142" fill="none" stroke="#6b82ad" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+        <text x="500" y="205" fill="#6b82ad" font-size="11.5">findings feed back: refine rules, fix the source</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="Le pipeline de revenue assurance. Les étapes 2–3 sont le travail « décoder &amp; charger » ; les étapes 4–6 sont là où vivent les analystes.">The revenue-assurance pipeline. Stages 2–3 are the "decode &amp; land" work; stages 4–6 are where analysts live.</div>
+  </div>
+
+  <h3 data-fr="Où s'insère chaque pièce">Where each piece fits</h3>
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr><th data-fr="Étape">Stage</th><th data-fr="Rôle">Job</th><th data-fr="Dans cette boîte à outils">In this toolkit</th></tr></thead>
+      <tbody>
+        <tr><td data-fr="<b>1 Ingestion</b>"><b>1 Ingest</b></td><td data-fr="Collecter les enregistrements bruts du réseau">Collect raw records from the network</td><td><code>source/</code>, <code>data/</code> — gzip'd <code>.AIR</code> files</td></tr>
+        <tr><td data-fr="<b>2 Décodage</b>"><b>2 Decode</b></td><td data-fr="Binaire → champs structurés">Binary → structured fields</td><td><code>cdr_decode.py</code> using <b>pycrate</b> → JSON / TXT / CSV</td></tr>
+        <tr><td data-fr="<b>3 Stockage</b>"><b>3 Store</b></td><td data-fr="Déposer les données là où elles sont interrogeables">Land data where it can be queried</td><td><code>load_duckdb.py</code> → typed <b>DuckDB</b> views (<code>air_a6</code>…)</td></tr>
+        <tr><td data-fr="<b>4 Requête</b>"><b>4 Query</b></td><td data-fr="Poser des questions aux données">Ask questions of the data</td><td>The browser <a href="/viewer/sql.html"><b>SQL editor</b></a> + CLI</td></tr>
+        <tr><td data-fr="<b>5 Détection</b>"><b>5 Detect</b></td><td data-fr="Règles qui signalent fuites &amp; fraude">Rules that flag leakage &amp; fraud</td><td>The <a href="#try">RA</a> &amp; <a href="fraud.html">fraud</a> query library</td></tr>
+        <tr><td data-fr="<b>6 Rapport</b>"><b>6 Report</b></td><td data-fr="Communiquer &amp; agir">Communicate &amp; act</td><td>Charts, CSV export, saved queries</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="try" data-fr="Essayez : vos premières requêtes d'assurance">Try it: your first assurance queries</h2>
+  <p data-fr="Elles s'exécutent sur le moteur en direct. Ouvrez-en une dans l'éditeur et lisez le résultat comme le ferait un analyste RA.">These run against the live engine. Open one in the editor and read the result like an RA analyst would.</p>
+  <div id="ra-starter"></div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="À suivre">Coming up</div>
+    <p data-fr="Ensuite, nous ouvrons la boîte noire : <a href='decoders.html'>comment les enregistrements AIR binaires sont décodés</a>. Puis nous verrons <a href='polyglot.html'>où stocker</a> ces données à grande échelle.">Next we open the black box: <a href="decoders.html">how the binary AIR records are decoded</a> in the
+      first place. Then we look at <a href="polyglot.html">where to store</a> this data at scale.</p>
+  </div>
+
+</div>
+
+<script src="assets/queries.js"></script>
+<script src="assets/queries-fr.js"></script>
+<script src="assets/site.js"></script>
+<script>
+  const ra = window.CDR_QUERIES.ra;
+  CDRPortal.renderQueries("ra-starter", [ra[0], ra[1], ra[3]]); // reconcile, by-channel, sequence
+</script>
+</body>
+</html>

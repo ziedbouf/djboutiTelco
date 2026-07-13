@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M5 · Fraud Management</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="Module 5 · 11:20–12:00">Module 5 · 11:20–12:00</div>
+    <h1 data-fr="Gestion de la fraude avec SQL">Fraud management with SQL</h1>
+    <p class="lead" data-fr="La revenue assurance demande « avons-nous tout facturé correctement ? » ; la gestion de la fraude demande « quelqu'un abuse-t-il du système ? ». Mêmes données, questions plus pointues. Ici nous transformons des schémas de fraude connus en <strong>requêtes de détection exécutables</strong> sur les données de recharge en direct.">Revenue assurance asks "did we bill everything correctly?"; fraud management asks
+      "is someone abusing the system?". Same data, sharper questions. Here we turn known fraud patterns into
+      <strong>runnable detection queries</strong> over the live refill data.</p>
+  </section>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers">For managers</div>
+    <p data-fr="La détection de fraude est un jeu de <strong>signaux</strong> : aucune requête seule n'est une preuve, mais des signaux cumulés (vélocité + valeur élevée + hors-heures + canal rare sur le même MSISDN) bâtissent un dossier à investiguer. Chaque requête ci-dessous est une règle réutilisable que vous pouvez planifier, seuiller et alerter.">Fraud detection is a <strong>signals</strong> game: no single query is proof, but stacked signals
+      (velocity + high value + off-hours + rare channel on the same MSISDN) build a case worth investigating.
+      Each query below is a reusable rule you can schedule, threshold, and alert on.</p>
+  </div>
+
+  <h2 data-fr="Le paysage de la fraude télécom">The telecom fraud landscape</h2>
+  <p data-fr="La fraude télécom est vaste — contournement par SIM-box, fraude à l'abonnement, arnaques Wangiri, fraude interne, et plus. Notre jeu de données concerne des <strong>recharges prépayées</strong> (sans durée d'appel ni IMSI), donc nous ciblons la fraude visible dans les données de <em>charging</em> :">Telecom fraud is broad — SIM-box bypass, subscription fraud, Wangiri call-back scams, internal fraud,
+    and more. Our dataset is <strong>prepaid refill / top-up</strong> events (no call duration or IMSI), so we
+    focus on the fraud that shows up in <em>charging</em> data:</p>
+  <div class="grid cols-3">
+    <div class="card"><h4 data-fr="⚡ Abus de vélocité">⚡ Velocity abuse</h4><p class="muted" data-fr="Un numéro ou un revendeur poussant de nombreuses recharges sur un court laps de temps — de la valeur déplacée rapidement.">A number or reseller pushing many top-ups in a short window — value being moved fast.</p></div>
+    <div class="card"><h4 data-fr="💸 Valeurs aberrantes élevées">💸 High-value outliers</h4><p class="muted" data-fr="Recharges uniques très au-dessus de la norme — comptes mules, transactions de test, ou erreur.">Single top-ups far above the norm — mule accounts, test transactions, or error.</p></div>
+    <div class="card"><h4 data-fr="🧩 Structuration">🧩 Structuring</h4><p class="muted" data-fr="Fractionner la valeur en de nombreuses petites recharges pour rester sous un seuil de contrôle.">Splitting value into many small refills to stay under a review threshold.</p></div>
+    <div class="card"><h4 data-fr="🌙 Pics hors-heures">🌙 Off-hours bursts</h4><p class="muted" data-fr="Activité concentrée à des heures inhabituelles — marque d'un abus scripté/automatisé.">Activity concentrated at unusual hours — a hallmark of scripted/automated abuse.</p></div>
+    <div class="card"><h4 data-fr="🛰️ Anomalies de canal">🛰️ Channel anomalies</h4><p class="muted" data-fr="Canaux rares ou mal configurés qui laissent fuir ou blanchissent de la valeur.">Rare or misconfigured channels leaking or laundering value.</p></div>
+    <div class="card"><h4 data-fr="✅ Contrôles">✅ Control checks</h4><p class="muted" data-fr="Des règles qui <em>devraient</em> ne rien renvoyer (mauvaise devise, doublons) — preuve que vos garde-fous sont branchés.">Rules that <em>should</em> return nothing (wrong currency, duplicates) — proof your guardrails are wired.</p></div>
+  </div>
+
+  <div class="callout">
+    <div class="lbl" data-fr="Comment les lire">How to read these</div>
+    <p data-fr="Chaque carte a une ligne <b>Attendu</b> décrivant à quoi ressemble un résultat sain vs suspect sur ce jeu de données. Cliquez <b>Ouvrir dans l'éditeur SQL</b> pour l'exécuter puis <em>ajuster le seuil</em> — le travail de fraude est itératif. Certaines règles (devise, doublons) renvoient zéro ligne ici : c'est un contrôle réussi, pas un bug.">Each card has an <b>Expect</b> line describing what a healthy vs suspicious result looks like on this
+      dataset. Click <b>Open in SQL editor</b> to run and then <em>tweak the threshold</em> — fraud work is
+      iterative. Some rules (currency, duplicates) return zero rows here: that's a passing control, not a bug.</p>
+  </div>
+
+  <h2 data-fr="Bibliothèque de requêtes de détection">Detection query library</h2>
+  <p data-fr="Les sept règles de fraude, prêtes à s'exécuter sur le moteur en direct :">All seven fraud rules, ready to run against the live engine:</p>
+  <div id="fraud-lib"></div>
+
+  <h2 data-fr="Bâtir un dossier : cumuler les signaux">Building a case: stacking signals</h2>
+  <p data-fr="Les investigations combinent des règles. Un numéro qui apparaît en <em>vélocité</em>, porte une recharge de <em>valeur élevée</em> et surgit à <em>03:00</em> sur un <em>canal rare</em> est bien plus intéressant qu'un seul signal. En production, vous persisteriez la sortie de chaque règle et noteriez les MSISDN selon le nombre de règles déclenchées — le bouton <b>Enregistrer</b> de l'éditeur garde ce jeu de règles pour la session.">Investigations combine rules. A number that appears in <em>velocity</em>, carries a <em>high-value</em>
+    refill, and shows up at <em>03:00</em> on a <em>rare channel</em> is far more interesting than any one
+    signal alone. In production you'd persist each rule's output and score MSISDNs by how many rules they trip
+    — the SQL editor's <b>Save query</b> button lets you keep this rule set for the session.</p>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="C'est l'atelier">That's the workshop</div>
+    <p data-fr="Vous avez décodé des CDR binaires, compris où les stocker, et écrit de vraies requêtes d'assurance et de fraude. Portez-les sur vos propres données : remplacez les fichiers d'exemple dans <code>source/</code>, lancez <code>make batch</code>, et les mêmes requêtes montent en charge. Retour à la <a href='index.html'>page d'accueil</a> pour la synthèse.">You've decoded binary CDRs, understood where to store them, and written real assurance and fraud
+      queries. Take these into your own data: swap the sample files in <code>source/</code>, run
+      <code>make batch</code>, and the same queries scale up. Back to the <a href="index.html">home page</a>
+      for the full recap.</p>
+  </div>
+
+</div>
+
+<script src="assets/queries.js"></script>
+<script src="assets/queries-fr.js"></script>
+<script src="assets/site.js"></script>
+<script>CDRPortal.renderQueries("fraud-lib", window.CDR_QUERIES.fraud);</script>
+</body>
+</html>

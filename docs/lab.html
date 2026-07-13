@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Hands-on SQL Lab</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="Pratique · 10:35–11:10">Hands-on · 10:35–11:10</div>
+    <h1 data-fr="Atelier SQL : du SELECT aux signaux de fraude">SQL Lab: build up from SELECT to fraud signals</h1>
+    <p class="lead" data-fr="Six exercices courts qui progressent d'un simple <code>SELECT</code> jusqu'aux fonctions fenêtre. Chacun <b>s'ouvre pré-rempli dans l'éditeur SQL</b> — exécutez-le, lisez le résultat, puis changez une chose et relancez. L'autocomplétion et la barre latérale du schéma sont vos alliées.">Six short exercises that grow from a plain <code>SELECT</code> into window functions.
+      Each <b>opens pre-filled in the SQL editor</b> — run it, read the result, then change one thing and run
+      again. The editor's autocomplete and the schema sidebar are your friends.</p>
+    <div class="actions">
+      <a class="btn" href="/viewer/sql.html" data-fr="Ouvrir l'éditeur SQL ▸">Open the SQL editor ▸</a>
+    </div>
+  </section>
+
+  <h2 data-fr="Avant de commencer">Before you start</h2>
+  <ul class="clean">
+    <li data-fr="Interrogez la vue par type d'enregistrement <code>air_a6</code> (recharges) — elle a des types propres.">Query the per-record-type view <code>air_a6</code> (refills) — it has clean types.</li>
+    <li data-fr="Appuyez sur <span class='kbd'>Ctrl</span>+<span class='kbd'>Entrée</span> pour exécuter ; <span class='kbd'>Ctrl</span>+<span class='kbd'>Espace</span> pour l'autocomplétion.">Press <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> to run; <span class="kbd">Ctrl</span>+<span class="kbd">Space</span> for autocomplete.</li>
+    <li data-fr="Cliquez sur une table ou une colonne dans la barre latérale gauche pour l'insérer.">Click any table or column in the editor's left sidebar to insert it.</li>
+    <li data-fr="Seules les requêtes en lecture seule s'exécutent (SELECT / WITH) — vous ne pouvez pas abîmer les données.">Only read-only queries run (SELECT / WITH) — you can't harm the data.</li>
+  </ul>
+
+  <h2 data-fr="Exercices">Exercises</h2>
+  <div id="lab"></div>
+
+  <h2 data-fr="À vous de jouer">Now make it yours</h2>
+  <div class="grid cols-2">
+    <div class="card"><h4 data-fr="🎯 Défi 1">🎯 Challenge 1</h4><p class="muted" data-fr="Trouvez l'heure la plus active par <em>valeur</em> (pas par nombre). Indice : <code>date_trunc('hour', timeStamp)</code>, <code>sum(amount)</code>, <code>ORDER BY … DESC LIMIT 1</code>.">Find the single busiest hour by <em>value</em> (not count). Hint: <code>date_trunc('hour', timeStamp)</code>, <code>sum(amount)</code>, <code>ORDER BY … DESC LIMIT 1</code>.</p></div>
+    <div class="card"><h4 data-fr="🎯 Défi 2">🎯 Challenge 2</h4><p class="muted" data-fr="Listez les MSISDN qui ont rechargé sur <em>plus d'un</em> canal. Indice : <code>count(DISTINCT channel) &gt; 1</code>.">List MSISDNs that took a refill on <em>more than one</em> channel. Hint: <code>count(DISTINCT channel) &gt; 1</code>.</p></div>
+    <div class="card"><h4 data-fr="🎯 Défi 3">🎯 Challenge 3</h4><p class="muted" data-fr="Quelle part du revenu total provient des 10 premiers abonnés ? Combinez une sous-requête et une fenêtre <code>sum() OVER ()</code>.">What share of total revenue comes from the top 10 subscribers? Combine a subquery with a window <code>sum() OVER ()</code>.</p></div>
+    <div class="card"><h4 data-fr="🎯 Défi 4">🎯 Challenge 4</h4><p class="muted" data-fr="Relancez une <a href='fraud.html'>règle de fraude</a> en resserrant le seuil. Comment le nombre de cas signalés évolue-t-il ?">Re-run any <a href="fraud.html">fraud rule</a> but tighten the threshold. How does the flagged count change?</p></div>
+  </div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Prêt pour la vraie chose">Ready for the real thing</div>
+    <p data-fr="Emportez ces schémas vers le <a href='fraud.html'>module fraude</a> et la <a href='/viewer/sql.html'>bibliothèque de requêtes</a> de l'éditeur — mêmes données, règles de production.">Take these patterns to the <a href="fraud.html">fraud module</a> and the curated
+      <a href="/viewer/sql.html">query library</a> inside the editor — same data, production-shaped rules.</p>
+  </div>
+
+</div>
+
+<script src="assets/queries.js"></script>
+<script src="assets/queries-fr.js"></script>
+<script src="assets/site.js"></script>
+<script>CDRPortal.renderQueries("lab", window.CDR_QUERIES.lab);</script>
+</body>
+</html>

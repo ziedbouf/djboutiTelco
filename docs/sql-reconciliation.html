@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SQL for Revenue Assurance — reconciliation with JOINs</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="SQL &amp; Données · <span class='badge lvl'>synthèse</span>">SQL &amp; Data · <span class="badge lvl">capstone</span></div>
+    <h1 data-fr="La revenue assurance <span class='grad'>est une réconciliation</span>">Revenue assurance <span class="grad">is reconciliation</span></h1>
+    <p class="lead" data-fr="C'est ici que tout converge. La revenue assurance se ramène à une question : <strong>deux systèmes sont-ils d'accord ?</strong> Le réseau dit qu'une recharge a eu lieu ; la facturation est-elle d'accord, pour le bon montant ? Chaque écart entre les deux est une <strong>fuite de revenu</strong> potentielle — et l'outil SQL qui trouve ces écarts est le <strong>JOIN</strong>.">This is where it all comes together. Revenue assurance boils down to one question:
+      <strong>do two systems agree?</strong> The network says a refill happened; does billing agree, for the
+      right amount? Every gap between the two is potential <strong>revenue leakage</strong> — and the SQL tool
+      that finds those gaps is the <strong>JOIN</strong>.</p>
+  </section>
+
+  <h2 data-fr="L'idée centrale">The core idea</h2>
+  <p data-fr="L'argent traverse une chaîne de systèmes — le réseau/commutateur, la médiation, la tarification, la facturation. Chacun conserve ses propres enregistrements des mêmes événements. Dans un monde parfait, chaque événement apparaît dans chaque système avec des valeurs identiques. Dans le monde réel, ils divergent, et la différence est là où le revenu se perd (ou, parfois, est surfacturé). La réconciliation consiste à <strong>aligner les deux jeux d'enregistrements sur une clé commune et à mesurer l'écart</strong>.">Money moves through a chain of systems — the network/switch, mediation, rating, billing. Each keeps its own
+    records of the same events. In a perfect world every event appears in every system with identical values. In
+    the real world they drift apart, and the difference is where revenue is lost (or, occasionally, over-charged).
+    Reconciliation is the act of <strong>lining the two record sets up on a shared key and measuring the delta</strong>.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 900 210" role="img" aria-label="Reconciling two systems on a shared key">
+      <defs><marker id="a" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5821f"/></marker></defs>
+      <g font-family="Segoe UI,Arial" font-size="12">
+        <rect x="40" y="70" width="220" height="70" rx="10" fill="#0f2751" stroke="#2e4d8c"/>
+        <text x="150" y="97" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Network / mediation</text>
+        <text x="150" y="118" text-anchor="middle" fill="#9fb2d6">network_refills · source of truth</text>
+        <rect x="640" y="70" width="220" height="70" rx="10" fill="#0f2751" stroke="#2e4d8c"/>
+        <text x="750" y="97" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Billing system</text>
+        <text x="750" y="118" text-anchor="middle" fill="#9fb2d6">billing_export · what was charged</text>
+        <circle cx="450" cy="105" r="46" fill="#12203f" stroke="#f5821f" stroke-width="2"/>
+        <text x="450" y="101" text-anchor="middle" fill="#ffb87d" font-size="13" font-weight="700">JOIN</text>
+        <text x="450" y="118" text-anchor="middle" fill="#9fb2d6" font-size="11">on txn_id</text>
+        <g stroke="#f5821f" stroke-width="2" marker-end="url(#a)">
+          <line x1="260" y1="105" x2="402" y2="105"/>
+          <line x1="640" y1="105" x2="498" y2="105"/>
+        </g>
+        <text x="450" y="180" text-anchor="middle" fill="#9fb2d6">key match → compare → delta</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="La réconciliation aligne deux jeux d'enregistrements sur une clé commune (<code>txn_id</code>) et mesure chaque différence.">Reconciliation lines two record sets up on a shared key (<code>txn_id</code>) and measures every difference.</div>
+  </div>
+
+  <div class="callout warn">
+    <div class="lbl" data-fr="À propos des données">About the data</div>
+    <p data-fr="Pour illustrer cela sur un jeu de données à source unique, la plateforme fournit un export de facturation <strong>simulé</strong>, <code>billing_export</code>, à côté du vrai <code>network_refills</code>. Ce sont les données réseau avec des écarts réalistes injectés à dessein — quelques événements supprimés, quelques montants modifiés, quelques lignes fantômes ajoutées — pour que les jointures ci-dessous trouvent des résultats réels et explicables. En production, ce seraient deux extraits de systèmes authentiques.">To demonstrate this on a single-source dataset, the platform ships a <strong>simulated</strong> billing
+      export, <code>billing_export</code>, alongside the real <code>network_refills</code>. It's the network data
+      with realistic discrepancies deliberately injected — a few events dropped, a few amounts changed, a few
+      phantom rows added — so the joins below find real, explainable results. In production these would be two
+      genuine system extracts.</p>
+  </div>
+
+  <h2 data-fr="Ce que fait un JOIN">What a JOIN does</h2>
+  <p data-fr="Un <code>JOIN</code> combine les lignes de deux tables partout où une clé correspond. Les lignes qui subsistent dépendent du <em>type</em> de jointure — et chaque type répond à une question de réconciliation différente :">A <code>JOIN</code> combines rows from two tables wherever a key matches. Which rows survive depends on the
+    <em>type</em> of join — and each type answers a different reconciliation question:</p>
+  <div class="diagram">
+    <svg viewBox="0 0 900 150" role="img" aria-label="INNER, LEFT and FULL OUTER joins">
+      <g font-family="Segoe UI,Arial" font-size="12" text-anchor="middle">
+        <text x="150" y="24" fill="#eaf1ff" font-weight="700">INNER JOIN</text>
+        <circle cx="128" cy="80" r="34" fill="none" stroke="#6db3ff" stroke-width="2"/>
+        <circle cx="172" cy="80" r="34" fill="none" stroke="#9fb2d6" stroke-width="2"/>
+        <path d="M150,52 A34,34 0 0,1 150,108 A34,34 0 0,1 150,52 Z" fill="#f5821f" fill-opacity="0.55"/>
+        <text x="150" y="132" fill="#9fb2d6" font-size="11">only matched rows</text>
+        <text x="450" y="24" fill="#eaf1ff" font-weight="700">LEFT JOIN</text>
+        <circle cx="428" cy="80" r="34" fill="#f5821f" fill-opacity="0.5" stroke="#6db3ff" stroke-width="2"/>
+        <circle cx="472" cy="80" r="34" fill="none" stroke="#9fb2d6" stroke-width="2"/>
+        <text x="450" y="132" fill="#9fb2d6" font-size="11">all left + matches (rest NULL)</text>
+        <text x="750" y="24" fill="#eaf1ff" font-weight="700">FULL OUTER JOIN</text>
+        <circle cx="728" cy="80" r="34" fill="#f5821f" fill-opacity="0.5" stroke="#6db3ff" stroke-width="2"/>
+        <circle cx="772" cy="80" r="34" fill="#f5821f" fill-opacity="0.5" stroke="#9fb2d6" stroke-width="2"/>
+        <text x="750" y="132" fill="#9fb2d6" font-size="11">everything from both sides</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="Une <b>anti-jointure</b> — un LEFT/FULL JOIN puis <code>WHERE l'autre côté IS NULL</code> — isole les lignes qui n'ont <em>pas</em> trouvé de correspondance. C'est ainsi qu'on trouve les enregistrements manquants.">An <b>anti-join</b> — a LEFT/FULL join then <code>WHERE the other side IS NULL</code> — isolates the rows that <em>didn't</em> match. That's how you find missing records.</div>
+  </div>
+
+  <h2><span class="num">1.</span> <span data-fr="INNER JOIN — les enregistrements que les deux systèmes reconnaissent">INNER JOIN — the records both systems agree exist</span></h2>
+  <p data-fr="Commencez par l'intersection : les recharges présentes dans <em>les deux</em>, réseau et facturation. La correspondance sur <code>txn_id</code> place côte à côte les deux versions de chaque événement.">Start with the intersection: refills present in <em>both</em> the network and billing. Matching on
+    <code>txn_id</code> puts each event's two versions side by side.</p>
+  <div class="ex" id="ex-1"></div>
+
+  <h2><span class="num">2.</span> <span data-fr="Mauvaise tarification — appariées, mais le montant diffère">Mis-rating — matched, but the amount disagrees</span></h2>
+  <p data-fr="Même événement, montant différent = erreur de tarification. Ajoutez un prédicat comparant les deux montants pour faire ressortir chaque écart et son delta. C'est de l'argent mal facturé.">Same event, different amount = a rating error. Add a predicate comparing the two amounts to surface every
+    mismatch and its delta. This is money billed incorrectly.</p>
+  <div class="ex" id="ex-2"></div>
+
+  <h2><span class="num">3.</span> <span data-fr="LEFT JOIN — garder chaque événement réseau">LEFT JOIN — keep every network event</span></h2>
+  <p data-fr="Un <code>LEFT JOIN</code> garde <em>toutes</em> les recharges réseau et y rattache la facturation quand elle existe. Là où la facturation n'a pas de correspondance, ses colonnes reviennent à <code>NULL</code> — signe visible que l'événement n'a jamais atteint la facturation.">A <code>LEFT JOIN</code> keeps <em>all</em> network refills and attaches billing where it exists. Where
+    billing has no match, its columns come back <code>NULL</code> — a visible sign the event never reached
+    billing.</p>
+  <div class="ex" id="ex-3"></div>
+
+  <h2><span class="num">4.</span> <span data-fr="La requête de fuite — événements réseau absents de la facturation">The leakage query — network events missing from billing</span></h2>
+  <p data-fr="Transformez ce LEFT JOIN en <strong>anti-jointure</strong> : ne gardez que les lignes où la facturation est <code>NULL</code>. Ce sont des recharges livrées par le réseau mais jamais facturées — <strong>fuite de collecte</strong>, chiffrée en DJF. C'est la requête la plus importante de la revenue assurance.">Turn that LEFT JOIN into an <strong>anti-join</strong>: keep only the rows where billing is
+    <code>NULL</code>. These are refills the network delivered but billing never charged — <strong>collection
+    leakage</strong>, quantified in DJF. This is the single most important query in revenue assurance.</p>
+  <div class="ex" id="ex-4"></div>
+
+  <h2><span class="num">5.</span> <span data-fr="Surfacturation — enregistrements de facturation sans événement réseau">Over-billing — billing records with no network event</span></h2>
+  <p data-fr="Exécutez l'anti-jointure dans l'autre sens pour trouver les charges fantômes : lignes dans la facturation sans événement réseau correspondant. Elles risquent de surfacturer les clients et exposent au plan réglementaire.">Run the anti-join the other way to find phantom charges: rows in billing with no matching network event.
+    These risk over-charging customers and regulatory exposure.</p>
+  <div class="ex" id="ex-5"></div>
+
+  <h2><span class="num">6.</span> <span data-fr="FULL OUTER JOIN — la réconciliation complète">FULL OUTER JOIN — the complete reconciliation</span></h2>
+  <p data-fr="Un <code>FULL OUTER JOIN</code> garde tout des deux côtés à la fois, si bien qu'une seule requête classe chaque événement en <em>apparié</em>, <em>réseau seul</em> (fuite) ou <em>facturation seule</em> (fantôme).">A <code>FULL OUTER JOIN</code> keeps everything from both sides at once, so a single query classifies every
+    event as <em>matched</em>, <em>only in the network</em> (leakage) or <em>only in billing</em> (phantom).</p>
+  <div class="ex" id="ex-6"></div>
+
+  <h2><span class="num">7.</span> <span data-fr="Le tableau de bord de réconciliation">The reconciliation scorecard</span></h2>
+  <p data-fr="Assemblez le tout en un résumé prêt pour la direction — chaque classe d'écart et sa valeur sur une seule ligne. C'est le chiffre qui figure dans le rapport de revenue assurance.">Put it together into one management-ready summary — every discrepancy class and its value in a single row.
+    This is the number that goes in the revenue-assurance report.</p>
+  <div class="ex" id="ex-7"></div>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers — lire le tableau de bord">For managers — reading the scorecard</div>
+    <p data-fr="Sur ce jeu de données, la jointure trouve <strong>24 recharges (~12 100 DJF) livrées mais jamais facturées</strong>, <strong>16 recharges mal tarifées (~1 600 DJF sous-facturés)</strong> et <strong>5 lignes de facturation fantômes</strong>. La facturation sous-estime le revenu réel d'environ <strong>13 700 DJF</strong> avant prise en compte de la surfacturation fantôme. Chaque chiffre est traçable jusqu'à des <code>txn_id</code> précis — un constat auditable et actionnable, pas une estimation.">On this dataset the join finds <strong>24 refills (~12,100 DJF) delivered but never billed</strong>,
+      <strong>16 refills mis-rated (~1,600 DJF understated)</strong>, and <strong>5 phantom billing rows</strong>.
+      Billing understates real revenue by roughly <strong>13,700 DJF</strong> before accounting for the phantom
+      over-charge. Every figure is traceable to specific <code>txn_id</code>s — an auditable, closeable finding,
+      not an estimate.</p>
+  </div>
+
+  <h2 data-fr="À retenir">The takeaway</h2>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker" data-fr="Manquant → fuite">Missing → leakage</div><h3 data-fr="Anti-jointure">Anti-join</h3><p data-fr="<code>LEFT JOIN … WHERE autre IS NULL</code> trouve les événements qu'un système a et que l'autre a perdus. Revenu livré, jamais facturé."><code>LEFT JOIN … WHERE other IS NULL</code> finds events one system has and the other lost. Revenue delivered, never billed.</p></div>
+    <div class="card"><div class="kicker" data-fr="Différent → mauvaise tarification">Different → mis-rating</div><h3 data-fr="Inner + delta">Inner + delta</h3><p data-fr="<code>INNER JOIN … WHERE a.amount &lt;&gt; b.amount</code> trouve les événements facturés à la mauvaise valeur."><code>INNER JOIN … WHERE a.amount &lt;&gt; b.amount</code> finds events billed at the wrong value.</p></div>
+    <div class="card"><div class="kicker" data-fr="En trop → surfacturation">Extra → over-billing</div><h3 data-fr="Anti-jointure inverse">Reverse anti-join</h3><p data-fr="Lignes de facturation sans événement réseau — charges fantômes et risque de conformité.">Billing rows with no network event — phantom charges and compliance risk.</p></div>
+  </div>
+  <p data-fr="Remplacez <code>network_refills</code> et <code>billing_export</code> par deux vrais extraits — commutateur vs médiation, CDR vs événements tarifés, recharges vs mouvements de solde, national vs TAP3 partenaire d'itinérance — et les mêmes quatre jointures deviennent un contrôle complet de revenue assurance. C'est toute la discipline, en SQL.">Swap <code>network_refills</code> and <code>billing_export</code> for any two real extracts — switch vs
+    mediation, CDRs vs rated events, refills vs balance movements, home vs roaming-partner TAP3 — and the same
+    four joins become a complete revenue-assurance control. That is the whole discipline, in SQL.</p>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Vous avez terminé le parcours SQL">You've completed the SQL track</div>
+    <p data-fr="Fondations → Bases → Intermédiaire → Réconciliation. Maintenant, appliquez : l'<a href='lab.html'>Atelier pratique</a>, le <a href='fraud.html'>module fraude</a>, et la bibliothèque de l'<a href='/viewer/sql.html'>éditeur SQL</a> (ouvrez le panneau de droite avec le bouton ☰).">Foundations → Basics → Intermediate → Reconciliation. Now apply it: the <a href="lab.html">Hands-on Lab</a>,
+      the <a href="fraud.html">fraud module</a>, and the curated library inside the
+      <a href="/viewer/sql.html">SQL editor</a> (open the right-hand panel with the ☰ button).</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>
+const EX = {
+  "ex-1":{id:"r1",title:"Match network to billing (INNER JOIN)",title_fr:"Apparier réseau et facturation (INNER JOIN)",
+    note:"Both versions of each event, side by side, matched on txn_id.",note_fr:"Les deux versions de chaque événement, côte à côte, appariées sur txn_id.",
+    expect:"968 matched events; network_amount and billing_amount columns to compare.",expect_fr:"968 événements appariés ; colonnes network_amount et billing_amount à comparer.",
+    sql:"SELECT n.txn_id, n.msisdn,\n       n.network_amount,\n       b.billing_amount\nFROM network_refills n\nJOIN billing_export b ON n.txn_id = b.txn_id\nORDER BY n.txn_id\nLIMIT 50;"},
+  "ex-2":{id:"r2",title:"Mis-rating — matched but amounts differ",title_fr:"Mauvaise tarification — appariées mais montants différents",
+    note:"Same event, disagreeing amount = a rating error (delta).",note_fr:"Même événement, montant divergent = erreur de tarification (delta).",
+    expect:"16 mis-rated events, each off by 100 DJF (~1,600 DJF total).",expect_fr:"16 événements mal tarifés, chacun décalé de 100 DJF (~1 600 DJF au total).",
+    sql:"SELECT n.txn_id, n.msisdn,\n       n.network_amount,\n       b.billing_amount,\n       n.network_amount - b.billing_amount AS delta_djf\nFROM network_refills n\nJOIN billing_export b ON n.txn_id = b.txn_id\nWHERE n.network_amount <> b.billing_amount\nORDER BY delta_djf DESC;"},
+  "ex-3":{id:"r3",title:"Keep every network event (LEFT JOIN)",title_fr:"Garder chaque événement réseau (LEFT JOIN)",
+    note:"All network refills; billing columns are NULL where there's no match.",note_fr:"Toutes les recharges réseau ; colonnes de facturation à NULL sans correspondance.",
+    expect:"992 rows; the unmatched ones show NULL billing_amount.",expect_fr:"992 lignes ; les non appariées affichent billing_amount à NULL.",
+    sql:"SELECT n.txn_id, n.msisdn, n.network_amount,\n       b.billing_amount\nFROM network_refills n\nLEFT JOIN billing_export b ON n.txn_id = b.txn_id\nORDER BY b.billing_amount NULLS FIRST\nLIMIT 50;"},
+  "ex-4":{id:"r4",title:"Leakage — delivered but never billed (anti-join)",title_fr:"Fuite — livrée mais jamais facturée (anti-jointure)",
+    note:"LEFT JOIN then keep only rows with no billing match.",note_fr:"LEFT JOIN puis ne garder que les lignes sans correspondance de facturation.",
+    expect:"24 refills, ~12,100 DJF of collection leakage.",expect_fr:"24 recharges, ~12 100 DJF de fuite de collecte.",
+    sql:"SELECT n.txn_id, n.msisdn, n.channel, n.network_amount\nFROM network_refills n\nLEFT JOIN billing_export b ON n.txn_id = b.txn_id\nWHERE b.txn_id IS NULL\nORDER BY n.network_amount DESC;"},
+  "ex-5":{id:"r5",title:"Over-billing — phantom charges (reverse anti-join)",title_fr:"Surfacturation — charges fantômes (anti-jointure inverse)",
+    note:"Billing rows with no matching network event.",note_fr:"Lignes de facturation sans événement réseau correspondant.",
+    expect:"5 phantom billing rows (~2,500 DJF).",expect_fr:"5 lignes de facturation fantômes (~2 500 DJF).",
+    sql:"SELECT b.txn_id, b.msisdn, b.billing_amount\nFROM billing_export b\nLEFT JOIN network_refills n ON n.txn_id = b.txn_id\nWHERE n.txn_id IS NULL\nORDER BY b.txn_id;"},
+  "ex-6":{id:"r6",title:"Complete reconciliation (FULL OUTER JOIN)",title_fr:"Réconciliation complète (FULL OUTER JOIN)",
+    note:"Classify every event as matched / only-network / only-billing.",note_fr:"Classer chaque événement en apparié / réseau seul / facturation seule.",
+    expect:"968 matched, 24 network-only (leakage), 5 billing-only (phantom).",expect_fr:"968 appariés, 24 réseau seul (fuite), 5 facturation seule (fantôme).",
+    sql:"SELECT CASE WHEN n.txn_id IS NULL THEN 'billing only (phantom)'\n            WHEN b.txn_id IS NULL THEN 'network only (leakage)'\n            WHEN n.network_amount <> b.billing_amount THEN 'matched - mis-rated'\n            ELSE 'matched - ok' END AS status,\n       count(*) AS events\nFROM network_refills n\nFULL OUTER JOIN billing_export b ON n.txn_id = b.txn_id\nGROUP BY status\nORDER BY events DESC;"},
+  "ex-7":{id:"r7",title:"The reconciliation scorecard",title_fr:"Le tableau de bord de réconciliation",
+    note:"Every discrepancy class and its value, in one row.",note_fr:"Chaque classe d'écart et sa valeur, sur une seule ligne.",
+    expect:"leakage 24/~12,100 DJF · phantom 5/~2,500 DJF · mis-rated 16/~1,600 DJF.",expect_fr:"fuite 24/~12 100 DJF · fantôme 5/~2 500 DJF · mal tarifé 16/~1 600 DJF.",
+    sql:"WITH recon AS (\n  SELECT n.txn_id AS net_id, b.txn_id AS bil_id,\n         n.network_amount, b.billing_amount\n  FROM network_refills n\n  FULL OUTER JOIN billing_export b ON n.txn_id = b.txn_id\n)\nSELECT count(*) FILTER (WHERE bil_id IS NULL)                     AS leakage_events,\n       round(sum(network_amount) FILTER (WHERE bil_id IS NULL),2) AS leaked_djf,\n       count(*) FILTER (WHERE net_id IS NULL)                     AS phantom_events,\n       round(sum(billing_amount) FILTER (WHERE net_id IS NULL),2) AS phantom_djf,\n       count(*) FILTER (WHERE net_id IS NOT NULL AND bil_id IS NOT NULL\n                          AND network_amount <> billing_amount)  AS misrated_events,\n       round(sum(network_amount - billing_amount)\n             FILTER (WHERE net_id IS NOT NULL AND bil_id IS NOT NULL),2) AS misrated_delta_djf\nFROM recon;"},
+};
+Object.entries(EX).forEach(([id,q])=>CDRPortal.renderQueries(id,[q]));
+</script>
+</body>
+</html>

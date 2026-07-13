@@ -1,0 +1,6 @@
+# CDR decoding toolkit dependencies
+# pycrate provides the generic ASN.1 BER/CER/DER codec used to decode the
+# Ericsson AIR CDR records (https://github.com/pycrate-org/pycrate).
+pycrate==0.8.1
+# duckdb provides the in-process SQL engine used to analyse decoded CDR CSVs.
+duckdb==1.5.3

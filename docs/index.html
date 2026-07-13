@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CDR Revenue Assurance — Training Portal</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero">
+    <div class="eyebrow" data-fr="Djibouti Telecom · Académie Revenue Assurance · 08:00–12:00">Djibouti Telecom · Revenue Assurance Academy · 08:00–12:00</div>
+    <h1 data-fr="Transformer des <span class='grad'>CDR bruts en revenue assurance</span><br>&amp; en détection de fraude — avec SQL">Turning raw <span class="grad">CDRs into revenue assurance</span><br>&amp; fraud insight — with SQL</h1>
+    <p class="lead" data-fr="Une plateforme de données pratique bâtie sur un vrai jeu de recharges Ericsson <strong>AIR</strong> : décodez les enregistrements binaires avec <strong>pycrate</strong>, chargez-les dans <strong>DuckDB</strong>, et interrogez-les en direct pour trouver fuites et fraudes — sans boîte noire.">A hands-on data platform built on a real Ericsson <strong>AIR</strong> refill dataset:
+      decode the binary charging records with <strong>pycrate</strong>, land them in <strong>DuckDB</strong>,
+      and query them live to find leakage and fraud — no black boxes.</p>
+    <div class="actions">
+      <a class="btn" href="/viewer/sql.html" data-fr="Lancer l'éditeur SQL ▸">Launch the SQL editor ▸</a>
+      <a class="btn ghost" href="platform.html" data-fr="Commencer la visite">Start the tour</a>
+      <a class="btn ghost" href="fraud.html" data-fr="Aller à la détection de fraude">Jump to fraud detection</a>
+    </div>
+  </section>
+
+  <h2 id="status" data-fr="Environnement en direct">Live environment</h2>
+  <p class="muted small" id="status-note">Checking the data engine…</p>
+  <div class="grid cols-4" id="status-tiles"></div>
+  <div class="callout" style="margin-top:16px">
+    <div class="lbl" data-fr="Ce que vous voyez">What you're looking at</div>
+    <p data-fr="Les tuiles ci-dessus proviennent directement du moteur DuckDB qui alimente ce portail — <strong>992 recharges</strong> décodées à partir de 16 fichiers AIR d'exemple. Le chiffre <strong>revenu non attribué</strong> est notre premier constat d'assurance : de l'argent qu'on ne peut pas encore rattacher à un canal de vente. Nous le traquerons au <a href='platform.html'>Module&nbsp;1</a>.">The tiles above are pulled straight from the DuckDB engine that powers this portal —
+      <strong>992 refill records</strong> decoded from 16 sample AIR files. The
+      <strong>unattributed revenue</strong> figure is our first assurance finding: money we can't yet
+      tie to a sales channel. We'll chase it down in <a href="platform.html">Module&nbsp;1</a>.</p>
+  </div>
+
+  <h2 id="agenda" data-fr="Programme">Agenda</h2>
+  <div class="agenda card">
+    <div class="slot"><div class="time">08:00</div><div class="what" data-fr="<b>Accueil &amp; le problème de la RA</b><span>Où le revenu fuit dans un opérateur, et pourquoi le décodage est l'étape zéro.</span>"><b>Welcome &amp; the RA problem</b><span>Where revenue leaks in a telecom, and why decoding is step zero.</span></div></div>
+    <div class="slot"><div class="time">08:20</div><div class="what" data-fr="<b>M1 · Revenue Assurance &amp; la plateforme de données</b><span>Ingestion → Décodage → Stockage → Requête → Détection → Rapport. <a href='platform.html'>Ouvrir ▸</a></span>"><b>M1 · Revenue Assurance &amp; the Data Platform</b><span>Ingest → Decode → Store → Query → Detect → Report. <a href="platform.html">Open ▸</a></span></div></div>
+    <div class="slot"><div class="time">09:00</div><div class="what" data-fr="<b>M4 · Décodage — CDR, ASN.1 BER &amp; pycrate</b><span>Comment les enregistrements binaires deviennent des tables. <a href='decoders.html'>Ouvrir ▸</a></span>"><b>M4 · Decoders — CDR, ASN.1 BER &amp; pycrate</b><span>How binary charging records become tables. <a href="decoders.html">Open ▸</a></span></div></div>
+    <div class="slot brk"><div class="time">09:45</div><div class="what" data-fr="<b>Pause</b>"><b>Break</b></div></div>
+    <div class="slot"><div class="time">09:55</div><div class="what" data-fr="<b>SQL &amp; Données · stockage &amp; persistance polyglotte</b><span>Choisir le bon stockage ; DuckDB en détail. <a href='storage.html'>Stockage ▸</a> · <a href='polyglot.html'>Polyglotte ▸</a></span>"><b>SQL &amp; Data · storage &amp; polyglot persistence</b><span>Choosing the right store; DuckDB deep-dive. <a href="storage.html">Storage ▸</a> · <a href="polyglot.html">Polyglot ▸</a></span></div></div>
+    <div class="slot"><div class="time">10:35</div><div class="what" data-fr="<b>Cours SQL → réconciliation → atelier</b><span>Fondations → bases → intermédiaire → réconciliation RA avec JOINs. <a href='sql-foundations.html'>Fondations ▸</a> · <a href='sql-reconciliation.html'>Réconciliation ▸</a> · <a href='lab.html'>Atelier ▸</a></span>"><b>SQL course → reconciliation → lab</b><span>Foundations → basics → intermediate → RA reconciliation with JOINs. <a href="sql-foundations.html">Foundations ▸</a> · <a href="sql-reconciliation.html">Reconciliation ▸</a> · <a href="lab.html">Lab ▸</a></span></div></div>
+    <div class="slot brk"><div class="time">11:10</div><div class="what" data-fr="<b>Pause</b>"><b>Break</b></div></div>
+    <div class="slot"><div class="time">11:20</div><div class="what" data-fr="<b>M5 · Gestion de la fraude</b><span>Requêtes de détection réelles : vélocité, structuration, valeurs aberrantes. <a href='fraud.html'>Ouvrir ▸</a></span>"><b>M5 · Fraud Management</b><span>Real detection queries: velocity, structuring, outliers. <a href="fraud.html">Open ▸</a></span></div></div>
+    <div class="slot brk"><div class="time">12:00</div><div class="what" data-fr="<b>Conclusion &amp; questions</b>"><b>Wrap-up &amp; Q&amp;A</b></div></div>
+  </div>
+
+  <h2 id="modules" data-fr="Modules">Modules</h2>
+  <div class="grid cols-3">
+    <a class="card" href="platform.html">
+      <div class="ico">🏗️</div><div class="kicker">Module 1</div>
+      <h3 data-fr="Revenue Assurance &amp; la plateforme de données">Revenue Assurance &amp; the Data Platform</h3>
+      <p data-fr="Ce qu'est la RA, où le revenu fuit, et le pipeline en six étapes que cette boîte à outils met en œuvre.">What RA is, where revenue leaks, and the six-stage pipeline this toolkit implements.</p></a>
+    <a class="card" href="decoders.html">
+      <div class="ico">🧬</div><div class="kicker">Module 4</div>
+      <h3 data-fr="Décodage : ASN.1 BER &amp; pycrate">Decoders: ASN.1 BER &amp; pycrate</h3>
+      <p data-fr="Les CDR, le Tag-Length-Value, et comment un décodeur générique gère AIR / CCN / OCC.">CDRs, Tag-Length-Value, and how one generic decoder handles AIR / CCN / OCC.</p></a>
+    <a class="card" href="pycrate.html">
+      <div class="ico">📚</div><div class="kicker" data-fr="Approfondissement">Deep dive</div>
+      <h3 data-fr="La bibliothèque pycrate">The pycrate library</h3>
+      <p data-fr="Au-delà de BER : compilateur ASN.1, spécifications TAP3/CDR/NAS/GTP/S1AP — la boîte à outils télécom complète.">Beyond BER: ASN.1 compiler, TAP3/CDR/NAS/GTP/S1AP specs — the full telecom toolkit.</p></a>
+    <a class="card" href="academy.html">
+      <div class="ico">🎓</div><div class="kicker" data-fr="SQL &amp; Données">SQL &amp; Data</div>
+      <h3 data-fr="Cours SQL, réconciliation, atelier &amp; stockage">SQL Course, Reconciliation, Lab &amp; Storage</h3>
+      <p data-fr="Un parcours : <b>Fondations</b> → Bases → Intermédiaire → <b>Réconciliation RA (JOINs)</b> → atelier → stockage.">One path: <b>Foundations</b> → Basics → Intermediate → <b>RA Reconciliation (JOINs)</b> → lab → storage.</p></a>
+    <a class="card" href="fraud.html">
+      <div class="ico">🕵️</div><div class="kicker">Module 5</div>
+      <h3 data-fr="Gestion de la fraude">Fraud Management</h3>
+      <p data-fr="Vélocité, structuration, valeurs aberrantes élevées, pics hors-heures — avec du SQL exécutable.">Velocity, structuring, high-value outliers, off-hours bursts — with runnable SQL.</p></a>
+    <a class="card" href="/viewer/sql.html">
+      <div class="ico">⌨️</div><div class="kicker" data-fr="Outil">Tool</div>
+      <h3 data-fr="Éditeur SQL">SQL Editor</h3>
+      <p data-fr="IDE complet avec autocomplétion, graphiques et un panneau Revenue-Assurance &amp; Fraude escamotable.">Full IDE with autocomplete, charts, and a slide-out Revenue-Assurance &amp; Fraud panel.</p></a>
+  </div>
+
+  <h2 id="tools" data-fr="Les outils sous le capot">The tools under the hood</h2>
+  <div class="grid cols-3">
+    <div class="card"><div class="kicker" data-fr="Décoder">Decode</div><h3>pycrate</h3>
+      <p data-fr="Codec ASN.1 <strong>BER</strong> générique. Parcourt chaque enregistrement binaire comme un arbre Tag-Length-Value — sans spécification propriétaire. <a href='decoders.html'>Comment ▸</a>">Generic ASN.1 <strong>BER</strong> codec. Walks each binary record as a Tag-Length-Value tree —
+        no proprietary spec needed. <a href="decoders.html">How ▸</a></p></div>
+    <div class="card"><div class="kicker" data-fr="Stocker &amp; interroger">Store &amp; query</div><h3>DuckDB</h3>
+      <p data-fr="Moteur SQL columnar en processus. Lit les CSV décodés sur place et construit des vues typées. <a href='storage.html'>Comment ▸</a>">In-process columnar SQL engine. Reads the decoded CSVs in place and builds typed views.
+        <a href="storage.html">How ▸</a></p></div>
+    <div class="card"><div class="kicker" data-fr="Explorer">Explore</div><h3>SQL IDE</h3>
+      <p data-fr="Éditeur navigateur avec autocomplétion, coloration, historique, graphiques et une bibliothèque de requêtes. <a href='/viewer/sql.html'>Ouvrir ▸</a>">Browser editor with autocomplete, highlighting, history, charts and a curated query library.
+        <a href="/viewer/sql.html">Open ▸</a></p></div>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>CDRPortal.renderStatus("status-tiles");</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "_comment": "CCN (Ericsson Charging Control Node) CDRs are POLYMORPHIC: every top-level record is one alternative of the ChargingDataOutputRecord CHOICE and each alternative reuses the same context tag numbers for DIFFERENT fields, with type-aware leaf encodings (BCD timestamps, TBCD phone numbers, 32-bit duration octet-strings, ASCII money, enums). A single flat tag->name map like this one therefore CANNOT decode CCN correctly across record types. The authoritative CCN decoder is the dedicated, spec-driven src/ccn_decode.py (schema taken from specs/DRPL CDRCCN Version 4.4.pdf). This file is kept only as a labelling hint for the generic fallback decoder (src/cdr_decode.py) and is correct ONLY for OnlineCreditControlRecord (the record type in the shipped sample).",
+
+  "_use": "make ccn            # decode the bundled CCN sample with src/ccn_decode.py\n         make decode-ccn FILE=source/your.CCN",
+
+  "records": {
+    "0": "SCFPDPRecord",
+    "1": "SCFSMSPSMORecord",
+    "2": "SCFSMSCSMORecord",
+    "3": "DiameterCreditControlRecord",
+    "4": "FBCRatingRecord",
+    "5": "RTCCreditControlRecord",
+    "6": "OnlineCreditControlRecord"
+  },
+
+  "fields": {
+    "0": "resultCode",
+    "1": "resultCodeExtension",
+    "2": "triggerTime",
+    "3": "nodeName",
+    "4": "serviceContextID",
+    "5": "chargingContextID",
+    "6": "serviceSessionID",
+    "7": "recordIdentificationNumber",
+    "8": "partialSequenceNumber",
+    "9": "lastPartialOutput",
+    "10": "servedSubscriptionID",
+    "11": "correlationID",
+    "12": "servingElement",
+    "13": "creditControlRecords",
+    "14": "usedUnchargedServiceUnits",
+    "16": "chargedDuration",
+    "17": "usedStartPulses"
+  }
+}

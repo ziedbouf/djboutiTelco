@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M3 · SQL vs Non-SQL Storage</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow">Module 3</div>
+    <h1 data-fr="Stockage SQL vs non-SQL — et comment DuckDB type nos données">SQL vs non-SQL storage — and how DuckDB types our data</h1>
+    <p class="lead" data-fr="« SQL vs NoSQL » recouvre en réalité plusieurs choix distincts : comment <strong>modéliser</strong> les données, comment <strong>imposer un schéma</strong>, comment <strong>disposer les octets sur le disque</strong>, et quelle <strong>cohérence</strong> promettre. Ce module les démêle, puis montre la mécanique exacte que DuckDB applique à nos CDR.">"SQL vs NoSQL" is really several separate choices: how you <strong>model</strong> data, how you
+      <strong>enforce schema</strong>, how you <strong>lay bytes on disk</strong>, and what
+      <strong>consistency</strong> you promise. This module untangles them, then shows the exact mechanics
+      DuckDB uses on our CDRs.</p>
+  </section>
+
+  <h2 data-fr="Les quatre questions derrière « SQL vs NoSQL »">The four questions behind "SQL vs NoSQL"</h2>
+  <div class="grid cols-2">
+    <div class="card"><h4 data-fr="1 · Modèle de données">1 · Data model</h4><p class="muted" data-fr="<b>Tables &amp; relations</b> relationnelles vs documents, clé-valeur, wide-column ou graphe. Détermine avec quelle aisance vous exprimez jointures et hiérarchie.">Relational <b>tables &amp; relations</b> vs documents, key-value, wide-column or graph. Determines how naturally you express joins and hierarchy.</p></div>
+    <div class="card"><h4 data-fr="2 · Schéma">2 · Schema</h4><p class="muted" data-fr="<b>Schema-on-write</b> (colonnes/types définis d'avance, données invalides rejetées) vs <b>schema-on-read</b> (stocker d'abord, interpréter à la requête). Un compromis flexibilité-vs-sûreté."><b>Schema-on-write</b> (define columns/types up front, reject bad data) vs <b>schema-on-read</b> (store first, interpret at query time). A flexibility-vs-safety trade.</p></div>
+    <div class="card"><h4 data-fr="3 · Disposition physique">3 · Physical layout</h4><p class="muted" data-fr="<b>Orienté ligne</b> (enregistrements entiers ensemble — idéal pour « donne-moi cet enregistrement ») vs <b>columnar</b> (chaque colonne ensemble — idéal pour « somme ce champ sur des millions de lignes »)."><b>Row-oriented</b> (whole records together — great for "give me this one record") vs <b>columnar</b> (each column together — great for "sum this one field over millions of rows").</p></div>
+    <div class="card"><h4 data-fr="4 · Cohérence">4 · Consistency</h4><p class="muted" data-fr="<b>ACID</b> (forte, transactionnelle) vs <b>BASE</b> (disponible, cohérence à terme — le prix que paient beaucoup de stockages NoSQL pour la scalabilité horizontale)."><b>ACID</b> (strong, transactional) vs <b>BASE</b> (basically-available, eventually consistent — the price many NoSQL stores pay for horizontal scale).</p></div>
+  </div>
+
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr><th>Aspect</th><th>SQL / Relational</th><th>NoSQL (document · KV · wide-column · …)</th></tr></thead>
+      <tbody>
+        <tr><td data-fr="Schéma">Schema</td><td data-fr="Schema-on-write, imposé">Schema-on-write, enforced</td><td data-fr="Schema-on-read / flexible par enregistrement">Schema-on-read / flexible per record</td></tr>
+        <tr><td data-fr="Modèle de données">Data model</td><td data-fr="Tables, lignes, clés étrangères">Tables, rows, foreign keys</td><td data-fr="Documents / paires / familles de colonnes / nœuds">Documents / pairs / column families / nodes</td></tr>
+        <tr><td data-fr="Requête">Query</td><td data-fr="<b>SQL</b> déclaratif, jointures riches">Declarative <b>SQL</b>, rich joins</td><td data-fr="API / pipeline d'agrégation ; jointures limitées">API / aggregation pipeline; joins limited</td></tr>
+        <tr><td data-fr="Cohérence">Consistency</td><td data-fr="ACID, forte">ACID, strong</td><td data-fr="Souvent BASE, à terme">Often BASE, eventual</td></tr>
+        <tr><td data-fr="Mise à l'échelle">Scaling</td><td data-fr="Vertical d'abord ; le sharding demande du travail">Vertical first; sharding is work</td><td data-fr="Horizontal / sharding natif">Horizontal / sharding native</td></tr>
+        <tr><td data-fr="Point fort">Sweet spot</td><td data-fr="Analyse complexe &amp; intégrité">Complex analysis &amp; integrity</td><td data-fr="Échelle, données non structurées, forte écriture">Scale, unstructured data, high write rate</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <div class="lbl" data-fr="Idée clé">Key insight</div>
+    <p data-fr="DuckDB est <strong>SQL</strong> et <strong>columnar</strong>, pourtant il lit nos CSV faiblement typés en <strong>schema-on-read</strong>. Il mêle donc des traits habituellement répartis de part et d'autre de la ligne SQL/NoSQL — preuve que ce sont des choix indépendants, pas un seul interrupteur.">DuckDB is <strong>SQL</strong> and <strong>columnar</strong>, yet it reads our loosely-typed CSVs
+      <strong>schema-on-read</strong>. So it mixes traits usually split across the SQL/NoSQL line — proving
+      these are independent choices, not one switch.</p>
+  </div>
+
+  <h2 data-fr="Ligne vs columnar — pourquoi c'est important pour la RA">Row vs columnar — why it matters for RA</h2>
+  <p data-fr="Les requêtes de revenue assurance sont massivement du <em>« agréger une ou deux colonnes sur tout »</em> — <code>sum(amount)</code>, <code>count(*)</code>, group by channel. Le stockage columnar garde chaque colonne compactée, si bien que ces balayages ne lisent que les octets nécessaires.">Revenue-assurance queries are overwhelmingly <em>"aggregate one or two columns over everything"</em> —
+    <code>sum(amount)</code>, <code>count(*)</code>, group by channel. Columnar storage keeps each column
+    packed together, so those scans read only the bytes they need.</p>
+  <div class="diagram">
+    <svg viewBox="0 0 900 220" role="img" aria-label="Row vs columnar layout">
+      <g font-family="Segoe UI,Arial" font-size="12">
+        <text x="225" y="24" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Row store</text>
+        <text x="225" y="42" text-anchor="middle" fill="#9fb2d6">records stored whole, one after another</text>
+        <g>
+          <rect x="60" y="56" width="330" height="26" rx="5" fill="#0f2751" stroke="#213a6b"/>
+          <rect x="60" y="56" width="82" height="26" rx="5" fill="#12345e"/><text x="101" y="73" fill="#cfe3ff" text-anchor="middle">msisdn</text>
+          <text x="176" y="73" fill="#9fb2d6">amount</text><text x="250" y="73" fill="#9fb2d6">channel</text><text x="330" y="73" fill="#9fb2d6">time</text>
+          <rect x="60" y="86" width="330" height="26" rx="5" fill="#0f2751" stroke="#213a6b"/>
+          <rect x="60" y="86" width="82" height="26" rx="5" fill="#12345e"/><text x="101" y="103" fill="#cfe3ff" text-anchor="middle">msisdn</text>
+          <text x="176" y="103" fill="#9fb2d6">amount</text><text x="250" y="103" fill="#9fb2d6">channel</text><text x="330" y="103" fill="#9fb2d6">time</text>
+        </g>
+        <text x="225" y="140" text-anchor="middle" fill="#ff9d9d">sum(amount) must read every field of every row ✗</text>
+        <text x="675" y="24" text-anchor="middle" fill="#eaf1ff" font-size="14" font-weight="700">Columnar store</text>
+        <text x="675" y="42" text-anchor="middle" fill="#9fb2d6">each column packed together</text>
+        <g>
+          <rect x="510" y="56" width="330" height="26" rx="5" fill="#0f2751" stroke="#213a6b"/><text x="530" y="73" fill="#9fb2d6">msisdn · msisdn · msisdn …</text>
+          <rect x="510" y="86" width="330" height="26" rx="5" fill="#123522" stroke="#35c46b"/><text x="530" y="103" fill="#9be6ac">amount · amount · amount …</text>
+          <rect x="510" y="116" width="330" height="26" rx="5" fill="#0f2751" stroke="#213a6b"/><text x="530" y="133" fill="#9fb2d6">channel · channel · channel …</text>
+        </g>
+        <text x="675" y="170" text-anchor="middle" fill="#9be6ac">sum(amount) reads only the amount column ✓</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="Pour les charges RA de type balayer-et-agréger, les moteurs columnar (DuckDB, ClickHouse) touchent une fraction des données qu'un stockage en ligne lirait.">For scan-and-aggregate RA workloads, columnar engines (DuckDB, ClickHouse) touch a fraction of the data a row store would.</div>
+  </div>
+
+  <h2 data-fr="Comment DuckDB transforme nos CSV en vues prêtes à interroger">How DuckDB turns our CSVs into query-ready views</h2>
+  <p data-fr="Le décodage nous donne des CSV où <em>chaque</em> valeur est du texte (sans perte). DuckDB construit alors un <strong>ensemble de vues en couches</strong> — c'est <code>src/load_duckdb.py</code> — culminant en vues fortement typées, par type d'enregistrement, que vous interrogez réellement.">Decoding gives us CSVs where <em>every</em> value is text (lossless). DuckDB then builds a
+    <strong>layered set of views</strong> — this is <code>src/load_duckdb.py</code> — culminating in
+    strongly-typed, per-record-type views you actually query.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 900 210" role="img" aria-label="DuckDB view layering">
+      <defs><marker id="a3" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5821f"/></marker></defs>
+      <g font-family="Segoe UI,Arial" font-size="12" text-anchor="middle">
+        <g>
+          <rect x="20" y="70" width="160" height="70" rx="9" fill="#0f2751" stroke="#213a6b"/>
+          <text x="100" y="98" fill="#eaf1ff" font-weight="700">16 CSV tables</text>
+          <text x="100" y="116" fill="#9fb2d6" font-size="10.5">one per file · all text</text>
+          <text x="100" y="131" fill="#6b82ad" font-size="10">(provenance)</text>
+          <rect x="230" y="70" width="150" height="70" rx="9" fill="#0f2751" stroke="#f5821f"/>
+          <text x="305" y="98" fill="#eaf1ff" font-weight="700">air_raw</text>
+          <text x="305" y="116" fill="#ffb87d" font-size="10.5">UNION of all files</text>
+          <text x="305" y="131" fill="#6b82ad" font-size="10">still text · lossless</text>
+          <rect x="430" y="70" width="150" height="70" rx="9" fill="#0f2751" stroke="#f5821f"/>
+          <text x="505" y="98" fill="#eaf1ff" font-weight="700">air</text>
+          <text x="505" y="116" fill="#ffb87d" font-size="10.5">typed, all records</text>
+          <text x="505" y="131" fill="#6b82ad" font-size="10">mixed A4+A6</text>
+          <rect x="630" y="40" width="150" height="55" rx="9" fill="#123522" stroke="#35c46b"/>
+          <text x="705" y="63" fill="#9be6ac" font-weight="700">air_a6</text>
+          <text x="705" y="80" fill="#7fca90" font-size="10.5">typed · refills</text>
+          <rect x="630" y="115" width="150" height="55" rx="9" fill="#123522" stroke="#35c46b"/>
+          <text x="705" y="138" fill="#9be6ac" font-weight="700">air_a4</text>
+          <text x="705" y="155" fill="#7fca90" font-size="10.5">typed · type A4</text>
+        </g>
+        <g stroke="#f5821f" stroke-width="2" marker-end="url(#a3)">
+          <line x1="180" y1="105" x2="228" y2="105"/><line x1="380" y1="105" x2="428" y2="105"/>
+          <line x1="580" y1="95" x2="628" y2="70"/><line x1="580" y1="115" x2="628" y2="140"/>
+        </g>
+        <text x="705" y="192" fill="#9fb2d6">query these — clean types</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="Tables CSV → <code>air_raw</code> (union) → <code>air</code> (typée) → <code>air_a6</code>/<code>air_a4</code> (typées par type d'enregistrement).">CSV tables → <code>air_raw</code> (union) → <code>air</code> (typed) → <code>air_a6</code>/<code>air_a4</code> (typed per record type).</div>
+  </div>
+
+  <h3 data-fr="Inférence de type : l'astuce">Type inference: the clever bit</h3>
+  <p data-fr="Les types sont <strong>déduits des données</strong>, par type d'enregistrement, en reniflant chaque colonne texte avec une regex. C'est pourquoi un même nom de colonne peut être typé correctement même si A4 et A6 réutilisent les noms pour des choses différentes :">Types are <strong>inferred from the data</strong>, per record type, by sniffing each text column with a
+    regex. That's why the same column name can be typed correctly even though A4 and A6 reuse names for
+    different things:</p>
+  <ul class="clean">
+    <li data-fr="Ressemble à 14 chiffres (+tz) ? → <code>TIMESTAMP</code> — donc <code>date_trunc('hour', timeStamp)</code> marche.">Looks like 14 digits (+tz)? → <code>TIMESTAMP</code> — so <code>date_trunc('hour', timeStamp)</code> works.</li>
+    <li data-fr="A une virgule décimale ? → <code>DOUBLE</code> — donc <code>sum(amount)</code>, <code>amount &gt; 100</code> marchent.">Has a decimal point? → <code>DOUBLE</code> — so <code>sum(amount)</code>, <code>amount &gt; 100</code> work.</li>
+    <li data-fr="Entier, sans zéros en tête ? → <code>BIGINT</code> — ex. <code>msisdn</code>.">All integer, no leading zeros? → <code>BIGINT</code> — e.g. <code>msisdn</code>.</li>
+    <li data-fr="<b>Des zéros en tête ?</b> → reste <code>VARCHAR</code>. Le numéro de compte <code>0000404343014</code> ne doit <em>pas</em> devenir un nombre, sinon vous perdez les zéros et corrompez l'identifiant."><b>Leading zeros?</b> → stays <code>VARCHAR</code>. Account number <code>0000404343014</code> must
+      <em>not</em> become a number, or you'd lose the zeros and corrupt the identifier.</li>
+  </ul>
+  <div class="callout warn">
+    <div class="lbl" data-fr="Pourquoi par type d'enregistrement ?">Why per record type?</div>
+    <p data-fr="Sur la vue combinée <code>air</code>, une colonne comme <code>amount</code> peut contenir des valeurs A4 et A6 de formats différents, donc elle reste en texte par sécurité. Sur <code>air_a6</code> seul, les données sont homogènes, donc l'inférence est sûre et <code>amount</code> devient un vrai <code>DOUBLE</code>. <b>Règle : interrogez les vues par type d'enregistrement (<code>air_a6</code>) pour l'analyse.</b>">On the combined <code>air</code> view, a column like <code>amount</code> can hold A4 and A6 values with
+      different formats, so it stays text to be safe. On <code>air_a6</code> alone the data is homogeneous, so
+      inference is confident and <code>amount</code> becomes a real <code>DOUBLE</code>. <b>Rule of thumb:
+      query the per-record-type views (<code>air_a6</code>) for analysis.</b></p>
+  </div>
+
+  <h2 data-fr="Voir en direct">See it live</h2>
+  <p data-fr="Inspectez le schéma déduit, et prouvez la règle des zéros en tête, sur le moteur en fonctionnement :">Inspect the inferred schema, and prove the leading-zero rule, against the running engine:</p>
+  <div id="q-storage"></div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Synthèse">Recap</div>
+    <p data-fr="SQL vs NoSQL, c'est quatre choix, pas un. DuckDB nous donne SQL + columnar + schema-on-read, et construit des vues typées pour que les analystes écrivent des requêtes propres. À vous d'en écrire — direction l'<a href='lab.html'>Atelier SQL</a>.">SQL vs NoSQL is four choices, not one. DuckDB gives us SQL + columnar + schema-on-read, and builds typed
+      views so analysts write clean queries. Time to write some — head to the <a href="lab.html">SQL Lab</a>.</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>
+  CDRPortal.renderQueries("q-storage", [
+    { id:"st-describe", title:"Inferred schema of air_a6", title_fr:"Schéma déduit de air_a6",
+      note:"DuckDB reports the type it inferred for every column.", note_fr:"DuckDB indique le type qu'il a déduit pour chaque colonne.",
+      expect:"amount DOUBLE, timeStamp TIMESTAMP, msisdn BIGINT, accountNumber VARCHAR.", expect_fr:"amount DOUBLE, timeStamp TIMESTAMP, msisdn BIGINT, accountNumber VARCHAR.",
+      sql:"DESCRIBE air_a6;" },
+    { id:"st-leadingzero", title:"Leading-zero identifiers stay text", title_fr:"Les identifiants à zéros en tête restent du texte",
+      note:"Account numbers keep their leading zeros because the column stayed VARCHAR.", note_fr:"Les numéros de compte gardent leurs zéros en tête car la colonne est restée VARCHAR.",
+      expect:"accountNumber values like 0000404343014 — zeros intact.", expect_fr:"Des accountNumber comme 0000404343014 — zéros intacts.",
+      sql:"SELECT DISTINCT accountNumber\nFROM air_a6\nWHERE accountNumber LIKE '0%'\nLIMIT 10;" }
+  ]);
+</script>
+</body>
+</html>

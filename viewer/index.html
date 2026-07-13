@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CDR CSV Viewer</title>
+<style>
+  :root { /* Djibouti Telecom brand: navy + orange */
+    --bg: #071634; --panel: #0f2751; --line: #213a6b; --fg: #eaf1ff;
+    --muted: #9fb2d6; --accent: #f5821f; --accent2: #d96f12; --chip: #122a56;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 14px/1.45 -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--fg);
+  }
+  header {
+    padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--panel);
+    display: flex; gap: 14px; align-items: center; flex-wrap: wrap; position: sticky; top: 0; z-index: 5;
+  }
+  h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  h1 small { color: var(--muted); font-weight: 400; }
+  .controls { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-left: auto; }
+  input[type="search"] {
+    background: var(--bg); border: 1px solid var(--line); color: var(--fg);
+    padding: 7px 10px; border-radius: 6px; width: 240px; outline: none;
+  }
+  input[type="search"]:focus { border-color: var(--accent); }
+  button, label.file {
+    background: var(--accent2); color: #fff; border: 0; padding: 7px 12px;
+    border-radius: 6px; cursor: pointer; font-size: 13px;
+  }
+  button.secondary { background: var(--chip); color: var(--fg); border: 1px solid var(--line); }
+  .stats { color: var(--muted); font-size: 12.5px; }
+  #drop {
+    margin: 40px auto; max-width: 640px; padding: 48px; text-align: center;
+    border: 2px dashed var(--line); border-radius: 12px; color: var(--muted);
+  }
+  #drop.drag { border-color: var(--accent); color: var(--fg); background: var(--panel); }
+  #drop h2 { color: var(--fg); margin: 0 0 8px; font-size: 18px; }
+  .wrap { overflow: auto; max-height: calc(100vh - 58px); }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td {
+    border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left;
+    vertical-align: top; white-space: nowrap; max-width: 460px;
+  }
+  th {
+    position: sticky; top: 0; background: var(--panel); cursor: pointer;
+    user-select: none; z-index: 2; border-bottom: 2px solid var(--line);
+  }
+  th:hover { color: var(--accent); }
+  th .arrow { color: var(--accent); font-size: 11px; margin-left: 4px; }
+  td.idx, th.idx { color: var(--muted); position: sticky; left: 0; background: var(--bg); }
+  th.idx { background: var(--panel); z-index: 3; }
+  tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  tr:hover td { background: rgba(74,163,255,0.08); }
+  td.json { color: var(--accent); cursor: pointer; white-space: normal; }
+  td.json .preview { color: var(--muted); }
+  pre.expanded {
+    margin: 6px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; white-space: pre-wrap; word-break: break-word; color: var(--fg);
+    max-height: 320px; overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace;
+  }
+  .hint { color: var(--muted); font-size: 12px; margin-top: 18px; }
+  code { background: var(--chip); padding: 1px 6px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>CDR CSV Viewer <small id="fname"></small></h1>
+  <div class="controls">
+    <span class="stats" id="stats"></span>
+    <input type="search" id="filter" placeholder="Filter rows…" autocomplete="off" />
+    <button class="secondary" id="reset" title="Clear sort & filter">Reset</button>
+    <label class="file">Open CSV<input type="file" id="file" accept=".csv,text/csv" hidden /></label>
+  </div>
+</header>
+
+<div id="drop">
+  <h2>Drop a decoded CSV here</h2>
+  <div>or click <b>Open CSV</b> — try <code>destination/*.csv</code></div>
+  <div class="hint">
+    Generate one with <code>make decode FILE=… FORMAT=csv</code> or <code>make sample FORMAT=all</code>.<br />
+    When served via <code>make viewer</code>, append <code>?file=NAME.csv</code> to auto-load from the destination folder.
+  </div>
+</div>
+
+<div class="wrap" id="wrap" hidden><table id="tbl"><thead></thead><tbody></tbody></table></div>
+
+<script>
+"use strict";
+
+// ---- minimal RFC-4180 CSV parser (handles quotes, escaped quotes, embedded newlines)
+function parseCSV(text) {
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // strip BOM
+  const rows = []; let row = [], field = "", i = 0, q = false;
+  while (i < text.length) {
+    const c = text[i];
+    if (q) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i += 2; continue; }
+        q = false; i++; continue;
+      }
+      field += c; i++; continue;
+    }
+    if (c === '"') { q = true; i++; continue; }
+    if (c === ',') { row.push(field); field = ""; i++; continue; }
+    if (c === '\r') { i++; continue; }
+    if (c === '\n') { row.push(field); rows.push(row); row = []; field = ""; i++; continue; }
+    field += c; i++;
+  }
+  if (field.length || row.length) { row.push(field); rows.push(row); }
+  return rows;
+}
+
+let HEAD = [], DATA = [], sortCol = -1, sortDir = 1;
+
+function looksJSON(s) {
+  if (!s) return false;
+  const t = s.trim();
+  return (t.startsWith("[") || t.startsWith("{")) && t.length > 1;
+}
+
+function render() {
+  const thead = document.querySelector("#tbl thead");
+  const tbody = document.querySelector("#tbl tbody");
+  const q = document.getElementById("filter").value.toLowerCase();
+
+  // header
+  thead.innerHTML = "";
+  const htr = document.createElement("tr");
+  HEAD.forEach((h, idx) => {
+    const th = document.createElement("th");
+    if (idx === 0) th.className = "idx";
+    th.textContent = h;
+    if (idx === sortCol) {
+      const a = document.createElement("span");
+      a.className = "arrow"; a.textContent = sortDir > 0 ? "▲" : "▼";
+      th.appendChild(a);
+    }
+    th.onclick = () => {
+      if (sortCol === idx) sortDir = -sortDir; else { sortCol = idx; sortDir = 1; }
+      render();
+    };
+    htr.appendChild(th);
+  });
+  thead.appendChild(htr);
+
+  // filter
+  let rows = DATA;
+  if (q) rows = rows.filter(r => r.some(c => c.toLowerCase().includes(q)));
+
+  // sort
+  if (sortCol >= 0) {
+    rows = rows.slice().sort((a, b) => {
+      const x = a[sortCol] ?? "", y = b[sortCol] ?? "";
+      const nx = parseFloat(x), ny = parseFloat(y);
+      const bothNum = !isNaN(nx) && !isNaN(ny) && x.trim() !== "" && y.trim() !== "";
+      const cmp = bothNum ? nx - ny : x.localeCompare(y);
+      return cmp * sortDir;
+    });
+  }
+
+  // body
+  tbody.innerHTML = "";
+  const frag = document.createDocumentFragment();
+  rows.forEach(r => {
+    const tr = document.createElement("tr");
+    HEAD.forEach((_, idx) => {
+      const td = document.createElement("td");
+      const val = r[idx] ?? "";
+      if (idx === 0) td.className = "idx";
+      if (looksJSON(val)) {
+        td.className = "json";
+        const prev = document.createElement("span");
+        prev.className = "preview";
+        prev.textContent = val.length > 60 ? val.slice(0, 60) + " … ▶" : val + " ▶";
+        td.appendChild(prev);
+        let open = false;
+        td.onclick = () => {
+          open = !open;
+          td.querySelector("pre")?.remove();
+          prev.style.display = open ? "none" : "";
+          if (open) {
+            const pre = document.createElement("pre");
+            pre.className = "expanded";
+            try { pre.textContent = JSON.stringify(JSON.parse(val), null, 2); }
+            catch { pre.textContent = val; }
+            td.appendChild(pre);
+          }
+        };
+      } else {
+        td.textContent = val;
+      }
+      tr.appendChild(td);
+    });
+    frag.appendChild(tr);
+  });
+  tbody.appendChild(frag);
+
+  document.getElementById("stats").textContent =
+    `${rows.length} / ${DATA.length} rows · ${HEAD.length} cols`;
+}
+
+function load(text, name) {
+  const rows = parseCSV(text);
+  if (!rows.length) return;
+  HEAD = rows[0];
+  DATA = rows.slice(1).filter(r => r.length > 1 || (r.length === 1 && r[0] !== ""));
+  sortCol = -1; sortDir = 1;
+  document.getElementById("fname").textContent = name ? "— " + name : "";
+  document.getElementById("drop").hidden = true;
+  document.getElementById("wrap").hidden = false;
+  render();
+}
+
+// ---- wiring: file input, drag & drop, filter, reset, ?file= auto-load
+const fileInput = document.getElementById("file");
+fileInput.addEventListener("change", e => {
+  const f = e.target.files[0]; if (!f) return;
+  f.text().then(t => load(t, f.name));
+});
+
+const drop = document.getElementById("drop");
+["dragenter", "dragover"].forEach(ev =>
+  document.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("drag"); }));
+["dragleave", "drop"].forEach(ev =>
+  document.addEventListener(ev, e => { e.preventDefault(); if (ev === "drop" || e.target === drop) drop.classList.remove("drag"); }));
+document.addEventListener("drop", e => {
+  const f = e.dataTransfer.files[0]; if (!f) return;
+  f.text().then(t => load(t, f.name));
+});
+
+document.getElementById("filter").addEventListener("input", render);
+document.getElementById("reset").addEventListener("click", () => {
+  document.getElementById("filter").value = ""; sortCol = -1; sortDir = 1; render();
+});
+
+// auto-load when served: ?file=NAME.csv (resolved against ../destination/)
+const qp = new URLSearchParams(location.search).get("file");
+if (qp) {
+  const url = qp.includes("/") ? qp : "../destination/" + qp;
+  fetch(url).then(r => r.ok ? r.text() : Promise.reject(r.status))
+    .then(t => load(t, qp))
+    .catch(err => { document.querySelector("#drop h2").textContent = "Could not load " + qp + " (" + err + ")"; });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+
+# raw CDR source data — never commit (contains real subscriber MSISDN/IMSI)
+source/*
+data/*
+*.AIR
+*.AIR.gz
+*.zip
+CCNCDR*
+
+# decoded outputs (regenerate with `make sample` / `make batch` / `make ccn`)
+destination/*.json
+destination/*.txt
+destination/*.csv
+destination/*.duckdb
+destination/*.duckdb.wal
+destination/saved_queries.json
+
+# CCN relational star-schema child tables (make ccn) -> loaded into cdr.duckdb
+destination/ccn/

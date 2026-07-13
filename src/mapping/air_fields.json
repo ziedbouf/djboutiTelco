@@ -1,0 +1,43 @@
+{
+  "_comment": "Human-readable labels for the context-specific tag numbers found in AIR CDR records. AIR (Account Information Request) is an Ericsson/CCN charging format and its field layout is operator/spec specific. The labels below are best-effort, inferred from the sample data, NOT from an official ASN.1 spec. Edit/extend them once you have the operator's AIR record specification. Keys are 'recordTag.fieldTag' (e.g. '6.3') or just 'fieldTag' to apply to every record type. Unknown tags are still decoded and shown with their raw tag number.",
+
+  "records": {
+    "4": "AIR record (type A4)",
+    "6": "AIR record (type A6)"
+  },
+
+  "fields": {
+    "0": "originNodeType",
+    "1": "originHostName",
+    "3": "subscriberId",
+    "4": "originType",
+    "5": "timeStamp",
+    "6": "fileName",
+    "7": "sequenceNumber",
+    "8": "transactionTimeStamp",
+    "9": "field9",
+    "10": "field10",
+    "11": "transactionId",
+    "12": "accountGroup",
+    "13": "amount",
+    "14": "currency",
+    "17": "field17",
+    "19": "field19",
+    "20": "accountNumber",
+    "21": "voucherType",
+    "22": "msisdn",
+    "23": "currency2",
+    "24": "msisdnB",
+    "26": "accountBalanceList",
+    "27": "accountAdjustmentList",
+    "33": "field33",
+    "34": "field34",
+    "35": "activationDate",
+    "36": "field36",
+    "37": "channel",
+    "39": "field39",
+    "48": "validityList",
+    "49": "validityList2",
+    "54": "field54"
+  }
+}

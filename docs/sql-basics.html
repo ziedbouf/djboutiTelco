@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SQL Basics — Level 1</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="SQL &amp; Données · <span class='badge lvl'>niveau 1</span>">SQL &amp; Data · <span class="badge lvl">level 1</span></div>
+    <h1 data-fr="SQL — Bases">SQL Basics</h1>
+    <p class="lead" data-fr="Tout ce qu'il faut pour répondre à de vraies questions de revenue assurance en SQL : choisir des colonnes, filtrer des lignes, trier, dédoublonner et résumer avec des agrégats. Chaque leçon a un exemple exécutable — cliquez <b>Ouvrir dans l'éditeur SQL</b>, exécutez, puis changez une chose et relancez.">Everything you need to answer real revenue-assurance questions with SQL: pick columns,
+      filter rows, sort, remove duplicates, and summarise with aggregates. Each lesson has a live example —
+      press <b>Open in SQL editor</b>, run it, then change one thing and run again.</p>
+  </section>
+
+  <div class="callout">
+    <div class="lbl" data-fr="Les données que vous interrogerez">The data you'll query</div>
+    <p data-fr="Nous utilisons la vue <code>air_a6</code> — une ligne par recharge. Colonnes utiles : <code>msisdn</code> (le numéro), <code>amount</code> (DJF), <code>channel</code>, <code>voucherType</code>, <code>currency</code>, <code>timeStamp</code>, <code>accountNumber</code>. Cliquez une colonne dans le panneau gauche de l'éditeur pour l'insérer.">We use the view <code>air_a6</code> — one row per refill. Useful columns: <code>msisdn</code> (the
+      number), <code>amount</code> (DJF), <code>channel</code>, <code>voucherType</code>, <code>currency</code>,
+      <code>timeStamp</code>, <code>accountNumber</code>. Click any column in the editor's left panel to insert it.</p>
+  </div>
+
+  <h2><span class="num">1.</span> <span data-fr="SELECT — choisir des colonnes">SELECT — choose columns</span></h2>
+  <p data-fr="Une requête commence par <code>SELECT</code> (quelles colonnes) et <code>FROM</code> (quelle table). Ajoutez <code>LIMIT</code> pour plafonner le nombre de lignes renvoyées — faites-le toujours en explorant.">A query starts with <code>SELECT</code> (which columns) and <code>FROM</code> (which table). Add
+    <code>LIMIT</code> to cap how many rows come back — always do this while exploring.</p>
+  <div class="ex" id="ex-1"></div>
+
+  <h2><span class="num">2.</span> <span data-fr="SELECT * — tout voir">SELECT * — see everything</span></h2>
+  <p data-fr="L'étoile <code>*</code> signifie « toutes les colonnes ». Idéal pour un premier aperçu de la forme d'une table.">The star <code>*</code> means "all columns". Great for a first look at a table's shape.</p>
+  <div class="ex" id="ex-2"></div>
+
+  <h2><span class="num">3.</span> <span data-fr="WHERE — filtrer les lignes">WHERE — filter rows</span></h2>
+  <p data-fr="<code>WHERE</code> ne garde que les lignes qui satisfont une condition. Utilisez <code>=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>&lt;&gt;</code> (différent de)."><code>WHERE</code> keeps only rows that match a condition. Use <code>=</code>, <code>&gt;</code>,
+    <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>&lt;&gt;</code> (not equal).</p>
+  <div class="ex" id="ex-3"></div>
+
+  <h2><span class="num">4.</span> <span data-fr="AND / OR / NOT — combiner des conditions">AND / OR / NOT — combine conditions</span></h2>
+  <p data-fr="Enchaînez les conditions avec <code>AND</code> (les deux) et <code>OR</code> (l'une ou l'autre). Les parenthèses les regroupent.">Chain conditions with <code>AND</code> (both) and <code>OR</code> (either). Parentheses group them.</p>
+  <div class="ex" id="ex-4"></div>
+
+  <h2><span class="num">5.</span> <span data-fr="IN, BETWEEN, LIKE — filtres pratiques">IN, BETWEEN, LIKE — handy filters</span></h2>
+  <p data-fr="<code>IN (…)</code> correspond à une liste, <code>BETWEEN a AND b</code> à une plage, et <code>LIKE</code> à des motifs de texte (<code>%</code> = n'importe quels caractères)."><code>IN (…)</code> matches a list, <code>BETWEEN a AND b</code> matches a range, and <code>LIKE</code>
+    matches text patterns (<code>%</code> = any characters).</p>
+  <div class="ex" id="ex-5"></div>
+
+  <h2><span class="num">6.</span> <span data-fr="ORDER BY — trier le résultat">ORDER BY — sort the result</span></h2>
+  <p data-fr="Triez avec <code>ORDER BY colonne</code> ; ajoutez <code>DESC</code> pour du plus grand au plus petit. Combinez avec <code>LIMIT</code> pour obtenir un « top N ».">Sort with <code>ORDER BY column</code>; add <code>DESC</code> for high-to-low. Combine with
+    <code>LIMIT</code> to get a "top N".</p>
+  <div class="ex" id="ex-6"></div>
+
+  <h2><span class="num">7.</span> <span data-fr="DISTINCT — valeurs uniques">DISTINCT — unique values</span></h2>
+  <p data-fr="<code>DISTINCT</code> supprime les lignes en double — parfait pour « quels canaux existent ? »."><code>DISTINCT</code> removes duplicate rows — perfect for "what channels exist?".</p>
+  <div class="ex" id="ex-7"></div>
+
+  <h2><span class="num">8.</span> <span data-fr="Alias — renommer avec AS">Aliases — rename with AS</span></h2>
+  <p data-fr="Donnez aux colonnes des noms plus lisibles avec <code>AS</code>. Le nom choisi devient l'en-tête du résultat (et l'étiquette du graphique).">Give columns friendlier names with <code>AS</code>. The name you choose becomes the result heading (and
+    the chart label).</p>
+  <div class="ex" id="ex-8"></div>
+
+  <h2><span class="num">9.</span> <span data-fr="Agrégats — résumer plusieurs lignes en une">Aggregates — summarise many rows into one</span></h2>
+  <p data-fr="<code>count(*)</code>, <code>sum()</code>, <code>avg()</code>, <code>min()</code>, <code>max()</code> condensent plusieurs lignes en un seul nombre. Enveloppez la monnaie dans <code>round(…, 2)</code> pour l'arrondir."><code>count(*)</code>, <code>sum()</code>, <code>avg()</code>, <code>min()</code>, <code>max()</code> collapse
+    many rows into a single number. Wrap money in <code>round(…, 2)</code> to tidy it.</p>
+  <div class="ex" id="ex-9"></div>
+
+  <h2><span class="num">10.</span> <span data-fr="GROUP BY — un résumé par catégorie">GROUP BY — a summary per category</span></h2>
+  <p data-fr="Le cheval de bataille du reporting : <code>GROUP BY</code> exécute les agrégats <em>par groupe</em>. « Revenu total par canal » tient en une ligne de SQL.">The workhorse of reporting: <code>GROUP BY</code> runs the aggregates <em>per group</em>. "Total revenue
+    per channel" is one line of SQL.</p>
+  <div class="ex" id="ex-10"></div>
+
+  <h2><span class="num">11.</span> <span data-fr="Gérer NULL &amp; les valeurs vides">Handling NULL &amp; blanks</span></h2>
+  <p data-fr="Les valeurs manquantes sont <code>NULL</code> — testez-les avec <code>IS NULL</code> (jamais <code>= NULL</code>). Dans nos données, les recharges non attribuées ont aussi un canal chaîne vide, donc nous vérifions les deux.">Missing values are <code>NULL</code> — test them with <code>IS NULL</code> (never <code>= NULL</code>).
+    In our data, unattributed refills also have an empty-string channel, so we check both.</p>
+  <div class="ex" id="ex-11"></div>
+
+  <h2 data-fr="À vous de jouer">Your turn</h2>
+  <div class="grid cols-2">
+    <div class="card"><h4 data-fr="🎯 Exercice A">🎯 Exercise A</h4><p class="muted" data-fr="Listez les 15 plus grosses recharges, avec numéro, montant et canal.">List the 15 largest refills, showing number, amount and channel.</p></div>
+    <div class="card"><h4 data-fr="🎯 Exercice B">🎯 Exercise B</h4><p class="muted" data-fr="Combien de recharges par <code>voucherType</code> ? Triez du plus utilisé au moins utilisé.">How many refills used each <code>voucherType</code>? Sort most-used first.</p></div>
+    <div class="card"><h4 data-fr="🎯 Exercice C">🎯 Exercise C</h4><p class="muted" data-fr="Total DJF des recharges de 1 000 ou plus, groupé par canal.">Total DJF for refills of 1,000 or more, grouped by channel.</p></div>
+    <div class="card"><h4 data-fr="🎯 Exercice D">🎯 Exercise D</h4><p class="muted" data-fr="Combien d'abonnés <em>distincts</em> (<code>msisdn</code>) dans les données ?">How many <em>distinct</em> subscribers (<code>msisdn</code>) are in the data?</p></div>
+  </div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Suite">Next</div>
+    <p data-fr="Vous savez maintenant filtrer, trier et résumer. Le niveau 2 — <a href='sql-intermediate.html'>SQL — Intermédiaire</a> — ajoute HAVING, CASE, les dates, les sous-requêtes, les CTE et les fonctions fenêtre, les outils sur lesquels s'appuient les vrais analystes.">You can now filter, sort and summarise. Level 2 — <a href="sql-intermediate.html">SQL Intermediate</a> —
+      adds HAVING, CASE, dates, subqueries, CTEs and window functions, the tools real analysts lean on.</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>
+const EX = {
+  "ex-1":{id:"b1",title:"Pick three columns, first 10 rows",title_fr:"Choisir trois colonnes, 10 premières lignes",note:"SELECT the columns you want, FROM the table, LIMIT the rows.",note_fr:"SELECT les colonnes voulues, FROM la table, LIMIT les lignes.",
+    expect:"10 rows with just number, amount and channel.",expect_fr:"10 lignes avec seulement numéro, montant et canal.",
+    sql:"SELECT msisdn, amount, channel\nFROM air_a6\nLIMIT 10;"},
+  "ex-2":{id:"b2",title:"All columns of a refill",title_fr:"Toutes les colonnes d'une recharge",note:"The star returns every column.",note_fr:"L'étoile renvoie toutes les colonnes.",
+    expect:"5 full rows — scroll right to see all fields.",expect_fr:"5 lignes complètes — faites défiler à droite pour tout voir.",
+    sql:"SELECT * FROM air_a6 LIMIT 5;"},
+  "ex-3":{id:"b3",title:"Only refills of 1,000 DJF or more",title_fr:"Seulement les recharges ≥ 1 000 DJF",note:"WHERE keeps matching rows.",note_fr:"WHERE ne garde que les lignes correspondantes.",
+    expect:"Rows where amount >= 1000.",expect_fr:"Les lignes où amount >= 1000.",
+    sql:"SELECT msisdn, amount, channel\nFROM air_a6\nWHERE amount >= 1000;"},
+  "ex-4":{id:"b4",title:"Big refills on the Evatis channel",title_fr:"Grosses recharges sur le canal Evatis",note:"Both conditions must hold.",note_fr:"Les deux conditions doivent être vraies.",
+    expect:"High-value Evatis refills only.",expect_fr:"Uniquement les recharges Evatis de valeur élevée.",
+    sql:"SELECT msisdn, amount, channel\nFROM air_a6\nWHERE amount >= 1000 AND channel = 'Evatis';"},
+  "ex-5":{id:"b5",title:"IN, BETWEEN and LIKE together",title_fr:"IN, BETWEEN et LIKE ensemble",note:"A list, a range, and a text pattern.",note_fr:"Une liste, une plage et un motif de texte.",
+    expect:"Refills of exactly 500/1000, OR 200–400, on channels starting with 'S'.",expect_fr:"Recharges de 500/1000 exactement, OU 200–400, sur des canaux commençant par « S ».",
+    sql:"SELECT msisdn, amount, channel\nFROM air_a6\nWHERE (amount IN (500, 1000) OR amount BETWEEN 200 AND 400)\n  AND channel LIKE 'S%';"},
+  "ex-6":{id:"b6",title:"Top 10 refills by amount",title_fr:"Top 10 des recharges par montant",note:"Sort descending, then take the top 10.",note_fr:"Trier décroissant, puis prendre les 10 premières.",
+    expect:"The 10 biggest refills, largest first (10,000 DJF on top).",expect_fr:"Les 10 plus grosses recharges, la plus grande en tête (10 000 DJF).",
+    sql:"SELECT msisdn, amount, channel, timeStamp\nFROM air_a6\nORDER BY amount DESC\nLIMIT 10;"},
+  "ex-7":{id:"b7",title:"What channels exist?",title_fr:"Quels canaux existent ?",note:"DISTINCT removes duplicates.",note_fr:"DISTINCT supprime les doublons.",
+    expect:"One row per channel (about 6, including a blank one).",expect_fr:"Une ligne par canal (environ 6, dont un vide).",
+    sql:"SELECT DISTINCT channel\nFROM air_a6\nORDER BY channel;"},
+  "ex-8":{id:"b8",title:"Rename columns with AS",title_fr:"Renommer des colonnes avec AS",note:"Aliases set the result headings.",note_fr:"Les alias définissent les en-têtes du résultat.",
+    expect:"Columns headed 'number' and 'value_djf'.",expect_fr:"Colonnes intitulées « number » et « value_djf ».",
+    sql:"SELECT msisdn AS number, amount AS value_djf, channel AS sales_channel\nFROM air_a6\nLIMIT 10;"},
+  "ex-9":{id:"b9",title:"Whole-dataset totals",title_fr:"Totaux sur tout le jeu de données",note:"Five aggregates in one row.",note_fr:"Cinq agrégats sur une seule ligne.",
+    expect:"992 refills, ~619,160 DJF total, avg ~624, min 100, max 10,000.",expect_fr:"992 recharges, ~619 160 DJF au total, moy. ~624, min 100, max 10 000.",
+    sql:"SELECT count(*)               AS refills,\n       round(sum(amount),2)   AS total_djf,\n       round(avg(amount),2)   AS avg_djf,\n       min(amount)            AS min_djf,\n       max(amount)            AS max_djf\nFROM air_a6;"},
+  "ex-10":{id:"b10",title:"Revenue per channel",title_fr:"Revenu par canal",note:"GROUP BY runs the aggregates per channel.",note_fr:"GROUP BY exécute les agrégats par canal.",
+    expect:"One row per channel with count and total; Evatis leads.",expect_fr:"Une ligne par canal avec compte et total ; Evatis en tête.",
+    sql:"SELECT channel,\n       count(*)             AS refills,\n       round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY channel\nORDER BY total_djf DESC;"},
+  "ex-11":{id:"b11",title:"Refills with no channel",title_fr:"Recharges sans canal",note:"IS NULL and empty-string, together.",note_fr:"IS NULL et chaîne vide, ensemble.",
+    expect:"330 unattributed refills.",expect_fr:"330 recharges non attribuées.",
+    sql:"SELECT count(*) AS unattributed\nFROM air_a6\nWHERE channel IS NULL OR channel = '';"},
+};
+Object.entries(EX).forEach(([id,q])=>CDRPortal.renderQueries(id,[q]));
+</script>
+</body>
+</html>

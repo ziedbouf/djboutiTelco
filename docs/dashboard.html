@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Revenue Assurance Dashboard</title>
+<link rel="stylesheet" href="assets/site.css" />
+<style>
+  .tile{background:linear-gradient(180deg,var(--navy2),var(--navy1));border:1px solid var(--line);
+    border-radius:var(--radius);padding:14px 16px 8px;box-shadow:var(--shadow);}
+  .tile .th{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .tile .th h3{margin:0;font-size:15px;} .tile .th .sqlbtn{margin-left:auto;background:var(--chip);border:1px solid var(--line2);
+    color:var(--muted);border-radius:7px;padding:4px 10px;font-size:11.5px;cursor:pointer;font-weight:700;}
+  .tile .th .sqlbtn:hover{color:var(--fg);border-color:var(--orange);}
+  .tile .cap{color:var(--muted);font-size:12px;margin:2px 0 8px;}
+  .tile .plot{min-height:120px;} .tile .plot .empty{color:var(--dim);font-size:12.5px;padding:20px;text-align:center;}
+  .modal{position:fixed;inset:0;background:rgba(4,10,26,.72);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal.open{display:flex;}
+  .modal-box{background:var(--navy2);border:1px solid var(--line2);border-radius:14px;max-width:720px;width:100%;
+    box-shadow:0 20px 60px rgba(0,0,0,.6);padding:18px 20px;max-height:86vh;overflow:auto;}
+  .modal-head{display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+  .modal-head h3{margin:0;font-size:17px;} .modal-head .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:22px;cursor:pointer;}
+  .modal-head .x:hover{color:var(--err);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="Tableau de bord · statique">Dashboard · static</div>
+    <h1 data-fr="Tableau de bord Revenue Assurance">Revenue Assurance Dashboard</h1>
+    <p class="lead" data-fr="Une vue d'ensemble fixe des indicateurs clés de revenue assurance, calculée en direct sur les données de recharge décodées. Ce n'est pas un tableau de bord interactif : la disposition est figée. <b>Cliquez sur « SQL »</b> sur n'importe quel graphique pour voir exactement la requête qui le produit et l'ouvrir dans l'éditeur.">A fixed, at-a-glance view of the key revenue-assurance metrics, computed live from the decoded refill
+      data. This is not an interactive dashboard — the layout is fixed. <b>Click “SQL”</b> on any chart to see
+      the exact query that produces it and open it in the editor.</p>
+  </section>
+
+  <p class="muted small" id="status-note" data-fr="Vérification du moteur de données…">Checking the data engine…</p>
+  <div class="grid cols-4" id="kpis" style="margin-bottom:8px"></div>
+
+  <div class="grid cols-2" id="tiles" style="margin-top:16px"></div>
+
+  <div class="callout ok" style="margin-top:22px">
+    <div class="lbl" data-fr="Comment le lire">How to read it</div>
+    <p data-fr="Chaque graphique est une requête SQL enregistrée. Le bouton « SQL » révèle la requête et une brève explication de ce que montre le résultat — puis « Ouvrir dans l'éditeur » vous laisse la modifier. C'est ainsi qu'un tableau de bord de revenue assurance reste transparent : aucun chiffre sans sa requête.">Every chart is a saved SQL query. The “SQL” button reveals the query and a short explanation of what the
+      result shows — then “Open in editor” lets you change it. That's how a revenue-assurance dashboard stays
+      transparent: no number without its query.</p>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="m-title"></h3><button class="x" id="m-close">×</button></div>
+    <p class="muted" id="m-explain"></p>
+    <pre><code id="m-sql"></code></pre>
+    <button class="btn" id="m-open" data-fr="Ouvrir dans l'éditeur ▸">Open in SQL editor ▸</button>
+  </div>
+</div>
+
+<script src="assets/charts.js"></script>
+<script src="assets/site.js"></script>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+
+const KPI_SQL =
+`SELECT count(*)                                                  AS refills,
+        round(sum(amount),2)                                      AS total_djf,
+        round(sum(amount) FILTER (WHERE channel='' OR channel IS NULL),2) AS unattr_djf,
+        (SELECT round(sum(n.network_amount),2)
+           FROM network_refills n LEFT JOIN billing_export b ON n.txn_id=b.txn_id
+          WHERE b.txn_id IS NULL)                                 AS leakage_djf
+ FROM air_a6`;
+
+const KPIS = [
+  { id:"k1", en:"Refills", fr:"Recharges", fmt:"int" },
+  { id:"k2", en:"Total revenue", fr:"Revenu total", sub:"DJF", fmt:"money" },
+  { id:"k3", en:"Unattributed", fr:"Non attribué", sub:{en:"DJF at risk",fr:"DJF à risque"}, fmt:"money" },
+  { id:"k4", en:"Reconciliation leakage", fr:"Fuite (réconciliation)", sub:{en:"DJF",fr:"DJF"}, fmt:"money" },
+];
+
+const TILES = [
+  { id:"t1", chart:"donut",
+    title:{en:"Revenue share by channel", fr:"Part du revenu par canal"},
+    explain:{en:"Each channel's share of total refill value. A large '(unattributed)' slice is money we can't tie to a sales channel — an assurance gap.",
+             fr:"La part de chaque canal dans la valeur totale des recharges. Une grosse tranche « (unattributed) » représente un revenu non rattachable à un canal — un écart d'assurance."},
+    sql:"SELECT coalesce(nullif(channel,''),'(unattributed)') AS channel,\n       round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY 1\nORDER BY total_djf DESC;",
+    render:(host,rows)=>CDRCharts.donut(host,{labels:rows.map(r=>r[0]),values:rows.map(r=>r[1]),fmt:"money"}) },
+
+  { id:"t2", chart:"bar",
+    title:{en:"Revenue by channel (DJF)", fr:"Revenu par canal (DJF)"},
+    explain:{en:"Total refill value per channel. Evatis dominates; the blank/unattributed bar is the leakage to chase.",
+             fr:"Valeur totale des recharges par canal. Evatis domine ; la barre vide/non attribuée est la fuite à traiter."},
+    sql:"SELECT coalesce(nullif(channel,''),'(unattributed)') AS channel,\n       round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY 1\nORDER BY total_djf DESC;",
+    render:(host,rows)=>CDRCharts.bar(host,{labels:rows.map(r=>r[0]),values:rows.map(r=>r[1]),fmt:"money"}) },
+
+  { id:"t3", chart:"line",
+    title:{en:"Refills by hour of day", fr:"Recharges par heure"},
+    explain:{en:"When activity happens. This dataset concentrates entirely in the 23:00–01:59 window — a monitoring signal in itself.",
+             fr:"Quand l'activité a lieu. Ce jeu de données se concentre entièrement entre 23h00 et 01h59 — un signal de surveillance en soi."},
+    sql:"SELECT hour(timeStamp) AS hour, count(*) AS refills\nFROM air_a6\nGROUP BY 1\nORDER BY 1;",
+    render:(host,rows)=>CDRCharts.line(host,{labels:rows.map(r=>r[0]+'h'),values:rows.map(r=>r[1]),area:true,fmt:"int"}) },
+
+  { id:"t4", chart:"bar",
+    title:{en:"Refill amount distribution", fr:"Distribution des montants"},
+    explain:{en:"How many refills at each amount. Values cluster at 500/1000/200 DJF; the lone 10,000 is an outlier worth a look.",
+             fr:"Nombre de recharges par montant. Les valeurs se concentrent à 500/1000/200 DJF ; le 10 000 isolé est une valeur aberrante à examiner."},
+    sql:"SELECT amount, count(*) AS refills\nFROM air_a6\nGROUP BY 1\nORDER BY amount;",
+    render:(host,rows)=>CDRCharts.bar(host,{labels:rows.map(r=>r[0]),values:rows.map(r=>r[1]),color:CDRCharts.PALETTE[2],fmt:"int"}) },
+
+  { id:"t5", chart:"bar",
+    title:{en:"Reconciliation: network vs billing", fr:"Réconciliation : réseau vs facturation"},
+    explain:{en:"A FULL OUTER JOIN of network_refills and billing_export classifies every event: matched-ok, mis-rated, network-only (leakage) and billing-only (phantom).",
+             fr:"Un FULL OUTER JOIN de network_refills et billing_export classe chaque événement : concordant, mal tarifé, réseau seul (fuite) et facturation seule (fantôme)."},
+    sql:"SELECT CASE WHEN n.txn_id IS NULL THEN 'billing only'\n            WHEN b.txn_id IS NULL THEN 'network only (leak)'\n            WHEN n.network_amount <> b.billing_amount THEN 'mis-rated'\n            ELSE 'matched ok' END AS status,\n       count(*) AS events\nFROM network_refills n\nFULL OUTER JOIN billing_export b ON n.txn_id = b.txn_id\nGROUP BY status\nORDER BY events DESC;",
+    render:(host,rows)=>CDRCharts.bar(host,{labels:rows.map(r=>r[0]),values:rows.map(r=>r[1]),color:CDRCharts.PALETTE[3],fmt:"int"}) },
+
+  { id:"t6", chart:"hbar",
+    title:{en:"Top 10 subscribers by value", fr:"Top 10 abonnés par valeur"},
+    explain:{en:"The biggest refill spenders. High rollers are legitimate VIPs or value being moved — either way worth watching.",
+             fr:"Les plus gros rechargeurs. Les gros montants sont des VIP légitimes ou de la valeur en mouvement — dans les deux cas à surveiller."},
+    sql:"SELECT CAST(msisdn AS VARCHAR) AS msisdn,\n       round(sum(amount),2) AS total_djf\nFROM air_a6\nGROUP BY 1\nORDER BY total_djf DESC\nLIMIT 10;",
+    render:(host,rows)=>CDRCharts.bar(host,{labels:rows.map(r=>r[0]),values:rows.map(r=>r[1]),horizontal:true,color:CDRCharts.PALETTE[4],fmt:"money",height:300}) },
+];
+
+function kpiCard(k){
+  const sub = k.sub ? `<div class="sub" ${typeof k.sub==='object'?`data-fr="${k.sub.fr}"`:''}>${typeof k.sub==='object'?k.sub.en:k.sub}</div>` : "";
+  return `<div class="stat"><div class="v pending" id="${k.id}">…</div><div class="k" data-fr="${k.fr}">${k.en}</div>${sub}</div>`;
+}
+
+let SERVER_OK = true;
+async function loadKPIs(){
+  $("#kpis").innerHTML = KPIS.map(kpiCard).join("");
+  try{
+    const j = await CDRPortal.query(KPI_SQL);
+    const row = j.rows[0];
+    KPIS.forEach((k,i)=>{ const n=document.getElementById(k.id); n.textContent = Number(row[i]).toLocaleString(CDRPortal.lang==='fr'?'fr-FR':'en-US',{maximumFractionDigits:0}); n.classList.remove("pending"); });
+    $("#status-note").innerHTML = CDRPortal.lang==='fr'
+      ? "En direct depuis DuckDB · chaque graphique est une requête SQL réelle."
+      : "Live from DuckDB · every chart is a real SQL query.";
+  }catch(e){
+    SERVER_OK=false;
+    $("#status-note").innerHTML = CDRPortal.lang==='fr'
+      ? "⚠ Démarrez le serveur (<code>make train</code>) pour charger le tableau de bord."
+      : "⚠ Start the server (<code>make train</code>) to load the dashboard.";
+  }
+  CDRPortal.translateTree($("#kpis"));
+}
+
+function buildTiles(){
+  const box = $("#tiles");
+  box.innerHTML = TILES.map(t =>
+    `<div class="tile">
+       <div class="th"><h3 data-fr="${t.title.fr}">${t.title.en}</h3>
+         <button class="sqlbtn" data-sql="${t.id}" data-fr="SQL ⌕">SQL ⌕</button></div>
+       <div class="plot" id="plot-${t.id}"><div class="empty">…</div></div>
+     </div>`).join("");
+  box.querySelectorAll("[data-sql]").forEach(b => b.addEventListener("click", () => openModal(b.getAttribute("data-sql"))));
+  CDRPortal.translateTree(box);
+  TILES.forEach(async t => {
+    const host = document.getElementById("plot-" + t.id);
+    if (!SERVER_OK){ host.innerHTML = `<div class="empty">${CDRPortal.lang==='fr'?'serveur hors ligne':'server offline'}</div>`; return; }
+    try { const j = await CDRPortal.query(t.sql); t.render(host, j.rows); }
+    catch(e){ host.innerHTML = `<div class="empty">${e.message}</div>`; }
+  });
+}
+
+function openModal(id){
+  const t = TILES.find(x => x.id === id); if (!t) return;
+  $("#m-title").textContent = CDRPortal.lang==='fr' ? t.title.fr : t.title.en;
+  $("#m-explain").textContent = CDRPortal.lang==='fr' ? t.explain.fr : t.explain.en;
+  $("#m-sql").innerHTML = CDRPortal.highlightSQL(t.sql);
+  $("#m-open").onclick = () => CDRPortal.openInEditor(t.sql);
+  $("#modal").classList.add("open");
+}
+$("#m-close").onclick = () => $("#modal").classList.remove("open");
+$("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.remove("open"); };
+window.addEventListener("cdrlang", () => { loadKPIs(); }); // refresh number locale + notes
+
+loadKPIs().then(buildTiles);
+</script>
+</body>
+</html>

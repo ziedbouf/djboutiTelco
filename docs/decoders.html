@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>M4 · Decoders — ASN.1 BER &amp; pycrate</title>
+<link rel="stylesheet" href="assets/site.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <section class="hero" style="padding-bottom:6px">
+    <div class="eyebrow" data-fr="Décodage · Module 4">Module 4</div>
+    <h1 data-fr="Décodage : du CDR binaire aux colonnes">Decoders: from binary CDR to columns</h1>
+    <p class="lead" data-fr="Les enregistrements de charging que le réseau nous transmet ne sont pas du texte — c'est du binaire <strong>ASN.1 BER</strong>. Ce module montre comment un petit décodeur générique (<strong>pycrate</strong>) transforme ces octets en tables que vous interrogerez toute la journée, et comment le même moteur couvre trois formats Ericsson.">The charging records the network hands us are not text — they're <strong>ASN.1 BER</strong>
+      binary. This module shows how one small, generic decoder (<strong>pycrate</strong>) turns those bytes
+      into the tables you'll query all day, and how the same engine covers three Ericsson formats.</p>
+  </section>
+
+  <h2 data-fr="Qu'est-ce qu'un CDR ?">What is a CDR?</h2>
+  <p data-fr="Un <strong>CDR</strong> (Call/Charging Detail Record) est un événement : une recharge, un appel, une session. Notre jeu de données est <strong>AIR</strong> — <em>Account Information Request</em> — des enregistrements de recharge d'un système de charging Ericsson. Chaque fichier (ex. <code>AIROUTPUTCDR_4007_6320_…AIR.gz</code>) est compressé en gzip et contient une <strong>concaténation plate de nombreux enregistrements</strong>, bout à bout, sans séparateur.">A <strong>CDR</strong> (Call/Charging Detail Record) is one event: a top-up, a call, a session. Our
+    dataset is <strong>AIR</strong> — <em>Account Information Request</em> — refill records from an Ericsson
+    charging system. Each file (e.g. <code>AIROUTPUTCDR_4007_6320_…AIR.gz</code>) is gzip-compressed and holds
+    a <strong>flat concatenation of many records</strong>, back to back, with no separators.</p>
+
+  <div class="callout mgr">
+    <div class="lbl" data-fr="Pour les managers">For managers</div>
+    <p data-fr="L'idée importante : la spécification exacte des enregistrements du fournisseur est propriétaire et nous ne l'avons pas — pourtant nous décodons les données entièrement. C'est possible parce que l'encodage (BER) est une norme <em>auto-descriptive</em>. Pas de dépendance au fournisseur, pas d'attente d'une spec.">The important idea: the vendor's exact record specification is proprietary and we don't have it — yet we
+      still decode the data completely. That's possible because the encoding (BER) is a <em>self-describing</em>
+      standard. No vendor lock-in, no waiting on a spec.</p>
+  </div>
+
+  <h2 data-fr="ASN.1 &amp; BER en cinq minutes">ASN.1 &amp; BER in five minutes</h2>
+  <p data-fr="<strong>ASN.1</strong> est une norme pour décrire des données structurées ; <strong>BER</strong> (Basic Encoding Rules) est une façon de les sérialiser en octets. BER est <strong>TLV</strong> : tout est un <strong>Tag</strong>, puis une <strong>Longueur</strong>, puis une <strong>Valeur</strong>. Comme la longueur est toujours présente, un lecteur générique peut parcourir toute la structure sans savoir ce que <em>signifie</em> chaque champ."><strong>ASN.1</strong> is a standard for describing structured data; <strong>BER</strong> (Basic Encoding
+    Rules) is one way to serialise it to bytes. BER is <strong>TLV</strong>: everything is a
+    <strong>Tag</strong>, then a <strong>Length</strong>, then a <strong>Value</strong>. Because length is
+    always present, a generic reader can walk the whole structure without knowing what any field
+    <em>means</em>.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 900 300" role="img" aria-label="Anatomy of one BER Tag-Length-Value element">
+      <g font-family="Segoe UI,Arial">
+        <text x="450" y="26" text-anchor="middle" fill="#9fb2d6" font-size="13">One BER element = Tag · Length · Value (TLV)</text>
+        <rect x="60" y="50" width="150" height="56" rx="8" fill="#12345e" stroke="#6db3ff"/>
+        <text x="135" y="76" text-anchor="middle" fill="#cfe3ff" font-size="15" font-weight="700">TAG</text>
+        <text x="135" y="95" text-anchor="middle" fill="#8fbfe8" font-size="11">1 byte: 0xA6</text>
+        <rect x="214" y="50" width="120" height="56" rx="8" fill="#3a2f16" stroke="#f2b743"/>
+        <text x="274" y="76" text-anchor="middle" fill="#f0d089" font-size="15" font-weight="700">LENGTH</text>
+        <text x="274" y="95" text-anchor="middle" fill="#d8b56a" font-size="11">how many bytes</text>
+        <rect x="338" y="50" width="502" height="56" rx="8" fill="#123522" stroke="#35c46b"/>
+        <text x="589" y="76" text-anchor="middle" fill="#9be6ac" font-size="15" font-weight="700">VALUE</text>
+        <text x="589" y="95" text-anchor="middle" fill="#7fca90" font-size="11">bytes — or, if "constructed", more TLVs inside</text>
+        <text x="135" y="150" text-anchor="middle" fill="#9fb2d6" font-size="12.5">The tag byte 0xA6 = 1010 0110</text>
+        <g>
+          <rect x="40" y="164" width="80" height="44" rx="6" fill="#0f2751" stroke="#213a6b"/>
+          <text x="80" y="184" text-anchor="middle" fill="#eaf1ff" font-size="13" font-weight="700">10</text>
+          <text x="80" y="200" text-anchor="middle" fill="#9fb2d6" font-size="10.5">class = CONTEXT</text>
+          <rect x="124" y="164" width="70" height="44" rx="6" fill="#0f2751" stroke="#213a6b"/>
+          <text x="159" y="184" text-anchor="middle" fill="#eaf1ff" font-size="13" font-weight="700">1</text>
+          <text x="159" y="200" text-anchor="middle" fill="#9fb2d6" font-size="10.5">constructed</text>
+          <rect x="198" y="164" width="120" height="44" rx="6" fill="#0f2751" stroke="#213a6b"/>
+          <text x="258" y="184" text-anchor="middle" fill="#eaf1ff" font-size="13" font-weight="700">0 0110 = 6</text>
+          <text x="258" y="200" text-anchor="middle" fill="#9fb2d6" font-size="10.5">tag number → record type A6</text>
+        </g>
+        <text x="470" y="150" fill="#9fb2d6" font-size="12.5">Tag classes (2 bits):</text>
+        <g font-size="12" fill="#c7d5ef">
+          <text x="470" y="172">00 UNIVERSAL — standard types (INTEGER, STRING…)</text>
+          <text x="470" y="190">01 APPLICATION — application-wide</text>
+          <text x="470" y="208">10 CONTEXT — meaning depends on position (AIR uses this)</text>
+          <text x="470" y="226">11 PRIVATE — vendor-specific</text>
+        </g>
+        <text x="450" y="262" text-anchor="middle" fill="#9fb2d6" font-size="12.5">"constructed" = the value is itself a list of TLVs → this is how records nest</text>
+        <text x="450" y="284" text-anchor="middle" fill="#6b82ad" font-size="12">"primitive" = the value is raw bytes → a number, a string, a timestamp</text>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="Anatomie du tag d'enregistrement AIR <code>0xA6</code>. Le décodeur lit classe + constructed + numéro depuis le tag, puis la longueur, puis descend récursivement dans la valeur.">Anatomy of the AIR record tag <code>0xA6</code>. The decoder reads class + constructed + number from the tag, then the length, then recurses into the value.</div>
+  </div>
+
+  <h3 data-fr="Pourquoi un décodeur générique marche sans la spec">Why a generic decoder works without the spec</h3>
+  <p data-fr="Parce que la longueur est encodée dans chaque élément, le <code>ASN1CodecBER.decode_tlv</code> de pycrate peut consommer <strong>exactement un</strong> TLV depuis un curseur et renvoyer un arbre. Bouclez jusqu'à vider le tampon et vous avez découpé le fichier en CDR individuels — sans spec de champs :">Because length is encoded in every element, pycrate's <code>ASN1CodecBER.decode_tlv</code> can consume
+    <strong>exactly one</strong> TLV from a cursor and return a tree. Loop it until the buffer is empty and you
+    have split the file into individual CDRs — no field spec required:</p>
+  <pre data-sql><code>char = Charpy(buf)                 # cursor over the raw bytes
+records = []
+while char._len_bit - char._cur >= 16:
+    records.append(ASN1CodecBER.decode_tlv(char))   # one record per call</code></pre>
+  <p data-fr="Chaque nœud décodé est <code>[(class, tag[, name]), value]</code> où <code>value</code> est soit des octets bruts (primitif), soit une liste de nœuds enfants (constructed). Nous superposons ensuite des <strong>noms de champs lisibles</strong> depuis une carte JSON éditable — les étiquettes sont la seule partie spécifique au format.">Each decoded node is <code>[(class, tag[, name]), value]</code> where <code>value</code> is either raw
+    bytes (primitive) or a list of child nodes (constructed). We then layer <strong>human field names</strong>
+    on top from an editable JSON map — the labels are the only format-specific part.</p>
+
+  <h2 data-fr="Un moteur, plusieurs familles : AIR / CCN / OCC">One engine, many families: AIR / CCN / OCC</h2>
+  <p data-fr="Le décodeur est choisi par <strong>nom de fichier</strong>. Un fichier contenant <code>AIR</code>, <code>CCN</code> ou <code>OCC</code> reçoit la carte d'étiquettes correspondante depuis <code>src/mapping/</code>. Même moteur BER, dictionnaire tag→nom différent.">The decoder is chosen by <strong>file name</strong>. A file containing <code>AIR</code>, <code>CCN</code>
+    or <code>OCC</code> gets the matching label map from <code>src/mapping/</code>. Same BER engine, different
+    dictionary of tag→name.</p>
+
+  <div class="tbl-wrap">
+    <table class="data">
+      <thead><tr><th data-fr="Famille">Family</th><th data-fr="Signification">Meaning</th><th data-fr="Moteur de décodage">Decode engine</th><th data-fr="Carte d'étiquettes">Label map</th><th data-fr="Statut">Status</th></tr></thead>
+      <tbody>
+        <tr><td><b>AIR</b></td><td data-fr="Account Information Request — recharges">Account Information Request — refills / top-ups</td><td data-fr="pycrate BER générique">pycrate generic BER</td><td><code>air_fields.json</code></td><td data-fr="<span class='badge ok'>rempli</span> types A4 &amp; A6"><span class="badge ok">populated</span> record types A4 &amp; A6</td></tr>
+        <tr><td><b>CCN</b></td><td>Charging Control Node</td><td data-fr="même moteur BER">same BER engine</td><td><code>ccn_fields.json</code></td><td data-fr="<span class='badge'>modèle</span> à remplir depuis un échantillon"><span class="badge">template</span> fill from a sample</td></tr>
+        <tr><td><b>OCC</b></td><td>Online Charging output</td><td data-fr="même moteur BER">same BER engine</td><td><code>occ_fields.json</code></td><td data-fr="<span class='badge'>modèle</span> à remplir depuis un échantillon"><span class="badge">template</span> fill from a sample</td></tr>
+        <tr><td data-fr="<i>tout CDR BER</i>"><i>any BER CDR</i></td><td data-fr="ex. autres enregistrements de charging 3GPP">e.g. other 3GPP charging records</td><td data-fr="même moteur BER">same BER engine</td><td data-fr="aucune">none</td><td data-fr="décodé en arbre avec les numéros de tag bruts">decodes as a tree with raw tag numbers</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <div class="lbl">Note</div>
+    <p data-fr="CCN et OCC ont leur <em>propre</em> numérotation de tags — celle d'AIR ne s'y applique pas — donc leurs cartes sont livrées vides. Vous ne les écrivez pas à la main : <code>make map FILE=sample.CCN TYPE=ccn</code> décode un échantillon réel et échafaude chaque tag observé avec une valeur d'exemple et un type déduit, prêt à nommer.">CCN and OCC have their <em>own, independent</em> tag numbering — AIR's numbers do not carry over — so
+      their maps ship empty. You don't hand-write them: <code>make map FILE=sample.CCN TYPE=ccn</code> decodes a
+      real sample and scaffolds every observed tag with a sample value and inferred kind, ready to name.</p>
+  </div>
+
+  <h2 data-fr="Le pipeline de décodage">The decode pipeline</h2>
+  <div class="diagram">
+    <svg viewBox="0 0 940 130" role="img" aria-label="Decode pipeline">
+      <defs><marker id="a2" markerWidth="9" markerHeight="9" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#f5821f"/></marker></defs>
+      <g font-family="Segoe UI,Arial" text-anchor="middle" font-size="12.5">
+        <g fill="#eaf1ff">
+          <rect x="10" y="40" width="120" height="50" rx="9" fill="#0f2751" stroke="#213a6b"/><text x="70" y="62">.AIR.gz</text><text x="70" y="79" fill="#9fb2d6" font-size="10.5">read_bytes</text>
+          <rect x="164" y="40" width="150" height="50" rx="9" fill="#0f2751" stroke="#f5821f"/><text x="239" y="62">split_records</text><text x="239" y="79" fill="#ffb87d" font-size="10.5">loop decode_tlv</text>
+          <rect x="348" y="40" width="150" height="50" rx="9" fill="#0f2751" stroke="#f5821f"/><text x="423" y="62">tlv_to_dict</text><text x="423" y="79" fill="#ffb87d" font-size="10.5">+ field labels</text>
+          <rect x="532" y="40" width="150" height="50" rx="9" fill="#0f2751" stroke="#213a6b"/><text x="607" y="62">decode_value</text><text x="607" y="79" fill="#9fb2d6" font-size="10.5">hex·text·int·ts</text>
+          <rect x="716" y="25" width="128" height="30" rx="8" fill="#123522" stroke="#35c46b"/><text x="780" y="45" fill="#9be6ac">JSON</text>
+          <rect x="716" y="60" width="128" height="30" rx="8" fill="#123522" stroke="#35c46b"/><text x="780" y="80" fill="#9be6ac">TXT tree</text>
+          <rect x="716" y="95" width="128" height="30" rx="8" fill="#123522" stroke="#35c46b"/><text x="780" y="115" fill="#9be6ac">CSV → DuckDB</text>
+        </g>
+        <g stroke="#f5821f" stroke-width="2" marker-end="url(#a2)">
+          <line x1="130" y1="65" x2="162" y2="65"/><line x1="314" y1="65" x2="346" y2="65"/>
+          <line x1="498" y1="65" x2="530" y2="65"/><line x1="682" y1="65" x2="714" y2="40"/>
+          <line x1="682" y1="65" x2="714" y2="75"/><line x1="682" y1="65" x2="714" y2="110"/>
+        </g>
+      </g>
+    </svg>
+    <div class="figcap" data-fr="<code>src/cdr_decode.py</code> : gunzip → découpe en enregistrements → construit un arbre étiqueté → rend chaque valeur → émet JSON / TXT / CSV."><code>src/cdr_decode.py</code>: gunzip → split into records → build a labelled tree → render each value → emit JSON / TXT / CSV.</div>
+  </div>
+
+  <h3 data-fr="Un enregistrement A6 décodé, en clair">A decoded A6 record, in human form</h3>
+  <p data-fr="Les valeurs primitives sont rendues de trois façons — <code>hex</code> toujours, plus au mieux <code>text</code>, <code>int</code> ou un <code>timestamp</code> ISO. Voici la vue TXT d'une recharge :">Primitive values are rendered three ways — <code>hex</code> always, plus a best-effort <code>text</code>,
+    <code>int</code>, or ISO <code>timestamp</code>. Here's the TXT view of one refill:</p>
+  <pre><code>===== record 0 =====
+[6] AIR record (type A6):
+  [3]  subscriberId = '46149305'
+  [5]  timeStamp    = 20260512235723+0300  (2026-05-12T23:57:23+03:00)
+  [13] amount       = '500.000000'
+  [14] currency     = 'DJF'
+  [22] msisdn       = '77853942'
+  [37] channel      = 'Evatis'
+  [26] accountBalanceList: …        (nested — kept as JSON in the CSV cell)</code></pre>
+  <p data-fr="En CSV/DuckDB, chaque champ de premier niveau devient une colonne ; les listes imbriquées (soldes, validité) sont conservées comme une chaîne JSON compacte que vous pouvez ouvrir en SQL. C'est le pont vers le <a href='storage.html'>Module&nbsp;3</a>.">In CSV/DuckDB, each top-level field becomes a column; nested lists (balances, validity) are kept as a
+    compact JSON string you can still crack open in SQL. That's the bridge into <a href="storage.html">Module&nbsp;3</a>.</p>
+
+  <h2 data-fr="Types d'enregistrement dans ce jeu de données">Record types in this dataset</h2>
+  <p data-fr="Les fichiers AIR mélangent deux types d'enregistrement. Exécutez ceci sur le moteur en direct pour voir la répartition :">AIR files mix two record types. Run this against the live engine to see the split:</p>
+  <div id="q-rectypes"></div>
+
+  <div class="callout ok">
+    <div class="lbl" data-fr="Synthèse &amp; pour aller plus loin">Recap &amp; going deeper</div>
+    <p data-fr="Un décodeur BER générique + une petite carte d'étiquettes = chaque champ AIR/CCN/OCC, sans spec propriétaire. La bibliothèque derrière tout ça — pycrate — fait bien plus que BER : voyez l'<a href='pycrate.html'>approfondissement pycrate</a> pour toute la boîte à outils ASN.1 / télécom. Puis passez à <a href='academy.html'>SQL &amp; Données</a> pour interroger ce que nous avons décodé.">One generic BER decoder + a small label map = every AIR/CCN/OCC field, no proprietary spec. The library
+      behind this — pycrate — does far more than BER: see the <a href="pycrate.html">pycrate deep dive</a> for
+      the full ASN.1 / telecom toolkit. Then head to <a href="academy.html">SQL &amp; Data</a> to query what
+      we've decoded.</p>
+  </div>
+
+</div>
+
+<script src="assets/site.js"></script>
+<script>
+  CDRPortal.renderQueries("q-rectypes", [{
+    id: "dec-rectypes",
+    title: "Record-type split (A6 refills vs A4)",
+    title_fr: "Répartition des types (recharges A6 vs A4)",
+    note: "Both types decode from the same BER stream; only the field labels differ.",
+    note_fr: "Les deux types se décodent depuis le même flux BER ; seules les étiquettes de champ diffèrent.",
+    expect: "AIR record (type A6): 992 · AIR record (type A4): 567.",
+    expect_fr: "AIR record (type A6) : 992 · AIR record (type A4) : 567.",
+    sql: "SELECT record_type, count(*) AS records\nFROM air\nGROUP BY 1\nORDER BY records DESC;"
+  }]);
+</script>
+</body>
+</html>

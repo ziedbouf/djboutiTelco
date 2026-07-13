@@ -1,0 +1,27 @@
+{
+  "_comment": "Field-name map for OCC (Ericsson online charging output) CDR records. OCC is a proprietary Ericsson charging format with its OWN tag numbering - it is NOT the same layout as AIR or CCN. The 'fields' map below is intentionally EMPTY: populate it from a real OCC sample (run `make map FILE=<occ-sample> TYPE=occ`, which fills in every observed tag with a sample value to help you name it) and/or the operator's OCC record specification. Until then the decoder still produces the full structure with raw tag numbers. Keys are context-specific tag numbers; 'records.<tag>' labels a top-level record type, 'fields.<tag>' labels a direct field.",
+
+  "_howto": [
+    "1. Drop an OCC sample into ./source (or pass it directly).",
+    "2. Run: make map FILE=source/<your>.OCC TYPE=occ   (writes/refreshes this file with observed tags).",
+    "3. Open this file: each tag under '_observed' shows a sample value + inferred kind.",
+    "4. Fill the 'fields' names (pick from '_field_name_catalog' or the spec).",
+    "5. Run: make decode FILE=source/<your>.OCC  - the labels are applied automatically."
+  ],
+
+  "records": {},
+
+  "fields": {},
+
+  "_field_name_catalog": [
+    "originNodeType", "originHostName", "originNodeId", "originType",
+    "subscriberId", "msisdn", "imsi", "accountNumber", "accountGroup",
+    "transactionId", "transactionType", "transactionAmount", "transactionCurrency",
+    "timeStamp", "transactionTimeStamp", "activationDate", "expiryDate",
+    "amount", "currency", "currentBalance", "balanceBefore", "balanceAfter",
+    "voucherType", "voucherSerialNumber", "channel", "sequenceNumber",
+    "serviceClass", "serviceOffering", "accountBalanceList", "accountAdjustmentList",
+    "validityList", "promotionPlan", "businessProcess", "externalData",
+    "requestedAccountUnits", "usedAccountUnits", "ratingGroup", "resultCode"
+  ]
+}
