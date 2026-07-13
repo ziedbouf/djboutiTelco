@@ -164,16 +164,33 @@ class Handler(SimpleHTTPRequestHandler):
         })
 
     # ---- saved queries (persisted to a JSON file) ----------------------------
-    def _load_saved(self):
-        path = self.saved_path
-        if not path or not os.path.exists(path):
-            return []
+    # tracked default library shipped with the repo; seeds the user's saved
+    # queries on first run (or after `make clean` wipes destination/).
+    DEFAULT_SAVED = os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "..", "viewer", "saved_queries.default.json")
+
+    def _read_query_file(self, path):
         try:
             with open(path, "r", encoding="utf-8") as fh:
                 data = json.load(fh)
             return data if isinstance(data, list) else []
         except Exception:
             return []
+
+    def _load_saved(self):
+        path = self.saved_path
+        if path and os.path.exists(path):
+            items = self._read_query_file(path)
+            if items:
+                return items
+        # empty / missing -> seed from the tracked default and persist it
+        seed = self._read_query_file(self.DEFAULT_SAVED)
+        if seed and path:
+            try:
+                self._write_saved(seed)
+            except Exception:
+                pass
+        return seed
 
     def _write_saved(self, items):
         with open(self.saved_path, "w", encoding="utf-8") as fh:

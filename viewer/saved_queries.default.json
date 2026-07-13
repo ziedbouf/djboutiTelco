@@ -1,0 +1,30 @@
+[
+  {
+    "name": "CCN · called-party availability (which party columns exist)",
+    "sql": "-- OnlineCreditControlRecord has NO calledPartyNumber. It IS a column for\n-- Diameter / RTC / SCFPDP / SCFSMS CCN files; when you load one of those,\n-- run:  SELECT msisdn AS calling, calledPartyNumber AS called FROM ccn;\nSELECT column_name, data_type\nFROM information_schema.columns\nWHERE table_name = 'ccn'\n  AND (lower(column_name) LIKE '%party%'\n    OR lower(column_name) LIKE '%msisdn%'\n    OR lower(column_name) LIKE '%imsi%'\n    OR lower(column_name) LIKE '%number%'\n    OR lower(column_name) LIKE '%serving%')\nORDER BY column_name;"
+  },
+  {
+    "name": "CCN · SDP module values by path",
+    "sql": "-- The deep SDP internals are exploded to (path, value). Handy paths:\n--   10.16.1.7 = service-node MSISDN, 11.16.0 = service name, 11.16.1.7 = tariff id\nSELECT record_index, cc_index, path, value\nFROM ccn_credit_control_items\nWHERE path IN ('10.16.1.7', '11.16.0', '11.16.1.7')\nORDER BY record_index, cc_index\nLIMIT 200;"
+  },
+  {
+    "name": "CCN · served identities exploded (MSISDN + IMSI)",
+    "sql": "-- One row per CDR, pivoting the exploded ccn_subscriptions table.\nSELECT record_index,\n       max(id_value) FILTER (WHERE id_type = 'endUserE164') AS msisdn,\n       max(id_value) FILTER (WHERE id_type = 'endUserIMSI') AS imsi\nFROM ccn_subscriptions\nGROUP BY 1\nORDER BY record_index\nLIMIT 200;"
+  },
+  {
+    "name": "CCN · served party per CDR",
+    "sql": "-- The served/charged subscriber is the party on an OnlineCreditControlRecord.\n-- (This record type has no calledPartyNumber B-number.)\nSELECT record_index,\n       triggerTime,\n       msisdn              AS served_msisdn,\n       imsi                AS served_imsi,\n       servingElement_value AS service_node,\n       serviceContextID,\n       chargingContextID\nFROM ccn\nORDER BY triggerTime\nLIMIT 200;"
+  },
+  {
+    "name": "CCN · session event times (join credit-control)",
+    "sql": "SELECT f.record_index,\n       f.msisdn AS served_msisdn,\n       c.cc_index,\n       c.f3 AS event_time,\n       c.f4 AS charge_time\nFROM ccn f\nJOIN ccn_credit_control c USING (source_file, record_index)\nORDER BY f.record_index\nLIMIT 200;"
+  },
+  {
+    "name": "CCN · top served subscribers (calling parties)",
+    "sql": "SELECT msisdn AS served_msisdn,\n       count(*)          AS cdrs,\n       min(triggerTime)  AS first_seen,\n       max(triggerTime)  AS last_seen\nFROM ccn\nGROUP BY 1\nORDER BY cdrs DESC\nLIMIT 25;"
+  },
+  {
+    "name": "CCN · what the subscriber was charged for (service + node)",
+    "sql": "-- Online records charge a SERVICE (context + serving node), not a dialled\n-- number - this is the closest analogue to a 'called' endpoint here.\nSELECT serviceContextID,\n       chargingContextID,\n       servingElement_value AS service_node,\n       count(*)             AS cdrs,\n       count(DISTINCT msisdn) AS subscribers\nFROM ccn\nGROUP BY 1, 2, 3\nORDER BY cdrs DESC;"
+  }
+]

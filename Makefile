@@ -66,6 +66,18 @@ install: venv ## Create .venv and install dependencies from requirements.txt
 	$(VENV_PIP) install -r requirements.txt
 	@echo "Environment ready. Try: make sample"
 
+.PHONY: bootstrap
+bootstrap: ## (Windows) Install prerequisites (git, python, make) via winget + set up .venv
+	powershell -NoProfile -ExecutionPolicy Bypass -File scripts/bootstrap.ps1
+
+.PHONY: doctor
+doctor: ## Check that the required tools are installed and on PATH
+	@echo "Checking required tools:"
+	@git --version        || echo "  git:    MISSING  (run: make bootstrap)"
+	@make --version | head -1 || echo "  make:   MISSING  (run: make bootstrap)"
+	@$(PYTHON) --version  || echo "  python: MISSING  (run: make bootstrap)"
+	@test -x "$(VENV_PY)" && echo "  venv:   OK ($(VENV_PY))" || echo "  venv:   MISSING  (run: make install)"
+
 # -----------------------------------------------------------------------------
 .PHONY: decode
 decode: ## Decode a single file: make decode FILE=path/to/cdr.AIR[.gz]
@@ -138,6 +150,13 @@ endif
 .PHONY: tables
 tables: ## List the tables/views available to SQL queries
 	$(DUCKQRY) --csv-dir "$(DEST)" --tables
+
+.PHONY: sql
+sql: ## Run a .sql query file: make sql FILE=queries/10_ccn_sessions.sql
+ifndef FILE
+	$(error FILE is not set. Usage: make sql FILE=queries/10_ccn_sessions.sql)
+endif
+	$(DUCKQRY) --csv-dir "$(DEST)" --file "$(FILE)"
 
 .PHONY: duck
 duck: ## Serve the DuckDB web SQL viewer (http://localhost:PORT/viewer/sql.html)

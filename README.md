@@ -15,7 +15,10 @@ out of the box and you can layer field names on top as you learn the format.
 ```
 cdrDecoding/
 ├── Makefile            # command shortcuts (see `make help`)
-├── requirements.txt    # pinned dependency: pycrate
+├── SETUP.md            # step-by-step Windows setup guide
+├── requirements.txt    # pinned dependencies: pycrate, duckdb
+├── scripts/
+│   └── bootstrap.ps1   # Windows one-shot installer (make bootstrap)
 ├── src/
 │   ├── cdr_decode.py   # the generic AIR decoder CLI
 │   ├── ccn_decode.py   # dedicated spec-driven CCN decoder (DRPL CDRCCN v4.4)
@@ -29,9 +32,14 @@ cdrDecoding/
 │       ├── ccn_fields.json # CCN CHOICE/field labels (generic fallback only)
 │       └── occ_fields.json # template (fill from an OCC sample)
 ├── specs/              # format specifications (e.g. DRPL CDRCCN Version 4.4.pdf)
+├── queries/            # reusable, version-controlled SQL library (make sql FILE=…)
+│   ├── 00_helpers.sql
+│   ├── 10_ccn_sessions.sql
+│   └── 20_ccn_call_direction.sql
 ├── viewer/
 │   ├── index.html      # self-contained web CSV viewer (no build, no deps)
-│   └── sql.html        # web SQL console (DuckDB) — the "duck viewer"
+│   ├── sql.html        # web SQL console (DuckDB) — the "duck viewer"
+│   └── saved_queries.default.json # tracked query library, seeds the SQL viewer
 ├── data/               # sample input (the provided AIR.gz)
 ├── source/             # drop files here for batch decoding
 └── destination/        # decoded output (.json / .txt / .csv / cdr.duckdb)
@@ -39,8 +47,18 @@ cdrDecoding/
 
 ## Setup (local virtual environment)
 
+**New Windows workstation?** See **[SETUP.md](SETUP.md)** for a full step-by-step
+guide (Git, Python, Make, folders). The short version:
+
 ```bash
-make install      # creates ./.venv and installs pycrate from requirements.txt
+make bootstrap    # (Windows) install git+python+make via winget, then build .venv
+make doctor       # verify the required tools are installed and on PATH
+```
+
+If you already have Git, Python 3.9+ and Make, just build the environment:
+
+```bash
+make install      # creates ./.venv and installs pycrate + duckdb from requirements.txt
 ```
 
 This uses a project-local `.venv` so the system Python stays clean and the
@@ -58,7 +76,8 @@ make batch  SRC=source            # decode every file in ./source -> ./destinati
 make decode FILE=x.AIR DEST=out FORMAT=csv    # override output dir / format
 make viewer                       # open the web CSV viewer at localhost:8000
 make duckdb                       # load decoded CSVs into destination/cdr.duckdb
-make query SQL="SELECT ..."       # run a SQL query over the decoded data
+make query SQL="SELECT ..."       # run a single ad-hoc SQL query
+make sql FILE=queries/10_ccn_sessions.sql  # run a .sql file from the query library
 make duck                         # web SQL viewer (DuckDB) at localhost:8000
 make clean                        # delete decoded output
 ```
@@ -312,6 +331,44 @@ make query SQL="SELECT f.msisdn, s.id_value AS imsi, c.f3 AS event_time
                 JOIN ccn_credit_control c USING(source_file, record_index)
                 WHERE s.id_type='endUserIMSI' LIMIT 10"
 ```
+
+#### Parties in CCN data (calling vs called)
+
+The **`OnlineCreditControlRecord`** type — 100 % of the bundled CCN sample — has
+**no `calledPartyNumber`** (no dialled B-number). It charges a *service session*,
+so the party it carries is the **served / charged subscriber**: `msisdn` (E.164)
+and `imsi`, with `servingElement` (the MSC / service node) and
+`serviceContextID` / `chargingContextID` identifying *what* was used. A scan of
+the exploded SDP internals confirms no distinct B-number is present.
+
+`calledPartyNumber` (and `callingPartyNumber`, `destinationNumber`,
+`redirectingPartyNumber`) **are** defined for the other CCN record types
+(`DiameterCreditControlRecord`, `RTCCreditControlRecord`, `SCFPDPRecord`,
+`SCFSMSMORecord`) and the decoder maps them automatically — so if you decode one
+of those files, the called party simply appears as a column:
+
+```sql
+-- only for Diameter/RTC/SCFPDP/SCFSMS CCN files (not OnlineCreditControlRecord):
+SELECT msisdn AS calling_party, calledPartyNumber AS called_party FROM ccn;
+```
+
+#### Query library
+
+Two complementary libraries ship with the repo:
+
+* **`queries/*.sql`** — version-controlled SQL files (kept out of `source/` and
+  `destination/` so `make clean` never touches them). Run a whole file with
+  `make sql FILE=queries/10_ccn_sessions.sql` (each `;`-separated statement is run
+  and titled), or copy one query into `make query SQL="…"` / the web viewer:
+  * `00_helpers.sql` — tables list, CCN overview, star-schema row counts, party-column check
+  * `10_ccn_sessions.sql` — **runs on the sample**: per-subscriber activity,
+    timespan, dates, **session duration**, service breakdown, result codes
+  * `20_ccn_call_direction.sql` — **entrant / sortant / received** call analytics;
+    a template for direction-carrying CCN files (Diameter/RTC/SCFPDP/SCFSMS) whose
+    records have `trafficCase` + `calledPartyNumber` (see `queries/README.md`)
+* **`viewer/saved_queries.default.json`** — seeds the **SQL viewer's** *Saved*
+  panel on first run (and re-seeds after `make clean`); open them in `make duck` /
+  `make train`.
 
 ### Generating a CCN/OCC map from a sample
 
